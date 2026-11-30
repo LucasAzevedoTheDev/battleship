@@ -16,4 +16,7 @@ describe("Ship", () => {
     ship.hit();
     expect(ship).toHaveProperty("hitCount", 1)
   })
+  test("sunk checker", () => {
+    expect(ship.isSunk()).toBe(true);
+  })
 })

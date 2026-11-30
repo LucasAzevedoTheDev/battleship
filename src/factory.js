@@ -8,5 +8,11 @@ class Ship {
   hit() {
     this.hitCount += 1;
   }
+
+  isSunk() {
+    if (this.hitCount >= this.length) return true;
+    else return false;
+  }
 }
-export {Ship};
+
+export { Ship };
