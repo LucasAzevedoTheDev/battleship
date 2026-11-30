@@ -1,5 +1,5 @@
 {
-  "name": "template-repo",
+  "name": "battleship",
   "version": "1.0.0",
   "description": "",
   "scripts": {
@@ -11,16 +11,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LucasAzevedoTheDev/template-repo.git"
+    "url": "git+https://github.com/LucasAzevedoTheDev/battleship.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/LucasAzevedoTheDev/template-repo/issues"
+    "url": "https://github.com/LucasAzevedoTheDev/battleship/issues"
   },
-  "homepage": "https://github.com/LucasAzevedoTheDev/template-repo#readme",
+  "homepage": "https://github.com/LucasAzevedoTheDev/battleship#readme",
   "devDependencies": {
     "@babel/core": "^7.29.16",
     "@babel/preset-env": "^7.29.14",
