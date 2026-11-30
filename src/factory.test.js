@@ -1,6 +1,6 @@
 import { Ship } from "./factory.js";
 
-describe("Ship", () => {
+describe("Ship creation", () => {
   const ship = new Ship(1);
 
   test("length", () => {
@@ -22,4 +22,13 @@ describe("Ship", () => {
   test("sunk checker (hit)", () => {
     expect(ship.isSunk()).toBe(true);
   });
+});
+
+test("is sunk after a few hits", () => {
+  const ship = new Ship(3);
+  ship.hit();
+  ship.hit();
+  ship.hit();
+
+  expect(ship.sunk).toBe(true);
 });
