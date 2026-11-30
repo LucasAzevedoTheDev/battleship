@@ -12,4 +12,8 @@ describe("Ship", () => {
   test("sunk", () => {
     expect(ship).toHaveProperty("sunk")
   })
+  test("hit increase", () => {
+    ship.hit();
+    expect(ship).toHaveProperty("hitCount", 1)
+  })
 })
