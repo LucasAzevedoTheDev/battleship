@@ -1,4 +1,4 @@
-import { Ship } from "./factory.js";
+import { Ship, Gameboard } from "./factory.js";
 
 describe("Ship creation", () => {
   const ship = new Ship(1);
@@ -31,4 +31,15 @@ test("is sunk after a few hits", () => {
   ship.hit();
 
   expect(ship.sunk).toBe(true);
+});
+
+describe("Gameboard", () => {
+  const game = new Gameboard();
+
+  test("rows", () => {
+    expect(game.rows).toBe(10);
+  });
+  test("cols", () => {
+    expect(game.cols).toBe(10);
+  });
 });
