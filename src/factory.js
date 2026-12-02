@@ -32,32 +32,56 @@ class Gameboard {
   }
 
   placeShip(ship, row, column, direction) {
+    if (this.grid[row][column] !== null) return null;
     this.grid[row][column] = ship;
 
     if (ship.length > 1) {
       let counter = 1;
 
       if (direction === "right") {
+        if (column + ship.length - 1 > 9) {
+          this.grid[row][column] = null;
+          return null;
+        }
+
         for (let i = 1; i < ship.length; i++) {
           this.grid[row][column + counter] = ship;
           counter++;
         }
       }
+
       if (direction === "left") {
+        if (column - ship.length + 1 < 0) {
+          this.grid[row][column] = null;
+          return null;
+        }
+
         counter = 1;
         for (let i = 1; i < ship.length; i++) {
           this.grid[row][column - counter] = ship;
           counter++;
         }
       }
+
       if (direction === "up") {
+        if (row - ship.length + 1 < 0) {
+          this.grid[row][column] = null;
+          return null;
+        }
+
         counter = 1;
         for (let i = 1; i < ship.length; i++) {
           this.grid[row - counter][column] = ship;
           counter++;
         }
       }
+
       if (direction === "down") {
+        if (column + ship.length - 1 > 9) {
+          this.grid[row][column] = null;
+          return null;
+        }
+
         counter = 1;
         for (let i = 1; i < ship.length; i++) {
           this.grid[row + counter][column] = ship;

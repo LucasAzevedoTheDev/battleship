@@ -33,9 +33,8 @@ describe("ship creation", () => {
 });
 
 describe("Gameboard", () => {
-  const game = new Gameboard();
-
   describe("constructor", () => {
+    const game = new Gameboard();
     test("rows", () => {
       expect(game.rows).toBe(10);
     });
@@ -53,32 +52,69 @@ describe("Gameboard", () => {
   describe("placeShip", () => {
     test("works on specific coordinates", () => {
       const ship = new Ship(3);
+      const game = new Gameboard();
       game.placeShip(ship, 2, 4, "right");
       expect(game.grid[2][4]).toBe(ship);
     });
     test("(RIGHT) fills next cells", () => {
       const ship = new Ship(3);
+      const game = new Gameboard();
       game.placeShip(ship, 2, 4, "right");
       expect(game.grid[2][5]).toBe(ship);
       expect(game.grid[2][6]).toBe(ship);
     });
     test("(LEFT) fills next cells", () => {
       const ship = new Ship(3);
+      const game = new Gameboard();
       game.placeShip(ship, 2, 4, "left");
       expect(game.grid[2][3]).toBe(ship);
       expect(game.grid[2][2]).toBe(ship);
     });
     test("(UP) fills next cells", () => {
       const ship = new Ship(3);
+      const game = new Gameboard();
       game.placeShip(ship, 4, 4, "up");
       expect(game.grid[3][4]).toBe(ship);
       expect(game.grid[2][4]).toBe(ship);
     });
     test("(DOWN) fills next cells", () => {
       const ship = new Ship(3);
+      const game = new Gameboard();
       game.placeShip(ship, 4, 4, "down");
       expect(game.grid[5][4]).toBe(ship);
       expect(game.grid[6][4]).toBe(ship);
+    });
+    test("doesn't overlap taken cells", () => {
+      const ship = new Ship(1);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4);
+      const newShip = new Ship(1);
+      const move = game.placeShip(newShip, 4, 4);
+      expect(move).toBe(null);
+    });
+    test("(RIGHT) ships can't be positioned outside the gameboard", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      const move = game.placeShip(ship, 9, 9, "right");
+      expect(move).toBe(null);
+    });
+    test("(LEFT) ships can't be positioned outside the gameboard", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      const move = game.placeShip(ship, 0, 0, "left");
+      expect(move).toBe(null);
+    });
+    test("(UP) ships can't be positioned outside the gameboard", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      const move = game.placeShip(ship, 0, 0, "up");
+      expect(move).toBe(null);
+    });
+    test("(DOWN) ships can't be positioned outside the gameboard", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      const move = game.placeShip(ship, 9, 9, "down");
+      expect(move).toBe(null);
     });
   });
 });
