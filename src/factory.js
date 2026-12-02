@@ -23,6 +23,8 @@ class Gameboard {
     this.rows = 10;
     this.cols = 10;
     this.grid = [];
+    this.attacks = [];
+    this.misses = [];
     for (let i = 0; i < this.rows; i++) {
       this.grid[i] = [];
       for (let j = 0; j < this.cols; j++) {
@@ -77,7 +79,7 @@ class Gameboard {
       }
 
       if (direction === "down") {
-        if (column + ship.length - 1 > 9) {
+        if (row + ship.length - 1 > 9) {
           this.grid[row][column] = null;
           return null;
         }
@@ -100,10 +102,19 @@ class Gameboard {
   }
 
   receiveAttack(row, column) {
-    const ship = this.findShip(row, column);
-    if (ship === undefined) return [row, column];
-    ship.hit();
-    return true;
+    if (!this.attacks.some(([r, c]) => r === row && c === column)) {
+      this.attacks.push([row, column]);
+
+      const ship = this.findShip(row, column);
+      if (ship === undefined) {
+        this.misses.push([row, column]);
+        return false;
+      } else {
+        ship.hit();
+        return true;
+      }
+    }
+    return null;
   }
 }
 
