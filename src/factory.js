@@ -25,6 +25,8 @@ class Gameboard {
     this.grid = [];
     this.attacks = [];
     this.misses = [];
+    this.ships = [];
+
     for (let i = 0; i < this.rows; i++) {
       this.grid[i] = [];
       for (let j = 0; j < this.cols; j++) {
@@ -91,6 +93,7 @@ class Gameboard {
         }
       }
     }
+    this.ships.push(ship);
     return ship;
   }
 
@@ -115,6 +118,11 @@ class Gameboard {
       }
     }
     return null;
+  }
+
+  isAllSunk() {
+    if (this.ships.every((ship) => ship.sunk === true)) return true;
+    else return false;
   }
 }
 

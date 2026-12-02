@@ -141,4 +141,26 @@ describe("Gameboard", () => {
       expect(game.attacks.some(([r, c]) => r === 9 && c === 9)).toBe(true);
     });
   });
+
+  describe("isAllSunk", () => {
+    test("returns false if it's not all sunk", () => {
+      const ship = new Ship(3);
+      const secondShip = new Ship(1);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4, "right");
+      game.placeShip(secondShip, 1, 1);
+      game.receiveAttack(1, 1);
+      expect(game.isAllSunk()).toBe(false);
+    });
+    test("returns true if it's all sunk", () => {
+      const ship = new Ship(1);
+      const secondShip = new Ship(1);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4, "right");
+      game.placeShip(secondShip, 1, 1);
+      game.receiveAttack(1, 1);
+      game.receiveAttack(4, 4);
+      expect(game.isAllSunk()).toBe(true);
+    });
+  });
 });
