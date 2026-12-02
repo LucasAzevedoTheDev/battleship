@@ -26,9 +26,10 @@ class Gameboard {
     for (let i = 0; i < this.rows; i++) {
       this.grid[i] = [];
       for (let j = 0; j < this.cols; j++) {
-        this.grid[i][j] = 0;
+        this.grid[i][j] = null;
       }
     }
+    console.log(this.grid);
   }
 
   placeShip(ship, row, column, direction) {
