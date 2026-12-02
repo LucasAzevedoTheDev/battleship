@@ -29,7 +29,6 @@ class Gameboard {
         this.grid[i][j] = null;
       }
     }
-    console.log(this.grid);
   }
 
   placeShip(ship, row, column, direction) {

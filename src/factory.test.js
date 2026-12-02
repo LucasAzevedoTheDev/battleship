@@ -1,6 +1,6 @@
 import { Ship, Gameboard } from "./factory.js";
 
-describe("Ship creation", () => {
+describe("ship creation", () => {
   const ship = new Ship(1);
 
   test("length", () => {
@@ -22,31 +22,32 @@ describe("Ship creation", () => {
   test("sunk checker (hit)", () => {
     expect(ship.isSunk()).toBe(true);
   });
-});
+  test("is sunk after a few hits", () => {
+    const ship = new Ship(3);
+    ship.hit();
+    ship.hit();
+    ship.hit();
 
-test("is sunk after a few hits", () => {
-  const ship = new Ship(3);
-  ship.hit();
-  ship.hit();
-  ship.hit();
-
-  expect(ship.sunk).toBe(true);
+    expect(ship.sunk).toBe(true);
+  });
 });
 
 describe("Gameboard", () => {
   const game = new Gameboard();
 
-  test("rows", () => {
-    expect(game.rows).toBe(10);
-  });
-  test("cols", () => {
-    expect(game.cols).toBe(10);
-  });
-  test("grid has 10 rows", () => {
-    expect(game.grid).toHaveLength(10);
-  });
-  test("row has 10 cells", () => {
-    expect(game.grid[1]).toHaveLength(10);
+  describe("constructor", () => {
+    test("rows", () => {
+      expect(game.rows).toBe(10);
+    });
+    test("cols", () => {
+      expect(game.cols).toBe(10);
+    });
+    test("grid has 10 rows", () => {
+      expect(game.grid).toHaveLength(10);
+    });
+    test("row has 10 cells", () => {
+      expect(game.grid[1]).toHaveLength(10);
+    });
   });
 
   describe("placeShip", () => {
