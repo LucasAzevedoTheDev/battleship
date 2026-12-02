@@ -100,10 +100,10 @@ class Gameboard {
   }
 
   receiveAttack(row, column) {
-    // takes a pair of coordinates
-    // determine whether or not the attack hit a ship
-    // send the hit function to the correct ship
-    // or record the coordinates of missed shot
+    const ship = this.findShip(row, column);
+    if (ship === undefined) return [row, column];
+    ship.hit();
+    return true;
   }
 }
 
