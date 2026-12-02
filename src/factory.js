@@ -92,7 +92,14 @@ class Gameboard {
     return ship;
   }
 
-  receiveAttack() {
+  findShip(row, column) {
+    if (this.grid[row][column] === null) return undefined;
+
+    const ship = this.grid[row][column];
+    return ship;
+  }
+
+  receiveAttack(row, column) {
     // takes a pair of coordinates
     // determine whether or not the attack hit a ship
     // send the hit function to the correct ship

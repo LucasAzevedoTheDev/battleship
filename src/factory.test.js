@@ -138,7 +138,7 @@ describe("Gameboard", () => {
       const game = new Gameboard();
       game.placeShip(ship, 4, 4, "right");
       const hit = game.receiveAttack(9, 9);
-      expect(hit).toBe(9, 9);
+      expect(hit).toEqual([9, 9]);
     });
   });
 });
