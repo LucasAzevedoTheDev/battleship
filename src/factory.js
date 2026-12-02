@@ -32,15 +32,40 @@ class Gameboard {
   }
 
   placeShip(ship, row, column, direction) {
-
     this.grid[row][column] = ship;
 
-    // be able to place ships at specific coordinates
-    // by calling the Ship class
+    if (ship.length > 1) {
+      let counter = 1;
+
+      if (direction === "right") {
+        for (let i = 1; i < ship.length; i++) {
+          this.grid[row][column + counter] = ship;
+          counter++;
+        }
+      }
+      if (direction === "left") {
+        counter = 1;
+        for (let i = 1; i < ship.length; i++) {
+          this.grid[row][column - counter] = ship;
+          counter++;
+        }
+      }
+      if (direction === "up") {
+        counter = 1;
+        for (let i = 1; i < ship.length; i++) {
+          this.grid[row - counter][column] = ship;
+          counter++;
+        }
+      }
+      if (direction === "down") {
+        counter = 1;
+        for (let i = 1; i < ship.length; i++) {
+          this.grid[row + counter][column] = ship;
+          counter++;
+        }
+      }
+    }
     return ship;
-    // if ship length > 1
-    // having specific coordinates
-    // choose right, left, up or down from that coordinates
   }
 }
 
