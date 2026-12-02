@@ -42,4 +42,10 @@ describe("Gameboard", () => {
   test("cols", () => {
     expect(game.cols).toBe(10);
   });
+  test("grid has 10 rows", () => {
+    expect(game.grid).toHaveLength(10);
+  });
+  test("row has 10 cells", () => {
+    expect(game.grid[1]).toHaveLength(10);
+  });
 });
