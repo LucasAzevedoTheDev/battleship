@@ -30,8 +30,18 @@ class Gameboard {
       }
     }
   }
-  // be able to place ships at specific coordinates
-  // by calling the Ship class
+
+  placeShip(ship, row, column, direction) {
+
+    this.grid[row][column] = ship;
+
+    // be able to place ships at specific coordinates
+    // by calling the Ship class
+    return ship;
+    // if ship length > 1
+    // having specific coordinates
+    // choose right, left, up or down from that coordinates
+  }
 }
 
 export { Ship, Gameboard };

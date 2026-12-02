@@ -48,4 +48,16 @@ describe("Gameboard", () => {
   test("row has 10 cells", () => {
     expect(game.grid[1]).toHaveLength(10);
   });
+  
+  describe("placeShip", () => {
+    const ship = new Ship(3);
+    game.placeShip(ship, 2, 4, "right");
+    test("works on specific coordinates", () => {
+      expect(game.grid[2][4]).toBe(ship);
+    });
+    test("works on next cells", () => {
+      expect(game.grid[2][5]).toBe(ship);
+      expect(game.grid[2][6]).toBe(ship);
+    });
+  });
 });
