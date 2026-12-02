@@ -91,6 +91,13 @@ class Gameboard {
     }
     return ship;
   }
+
+  receiveAttack() {
+    // takes a pair of coordinates
+    // determine whether or not the attack hit a ship
+    // send the hit function to the correct ship
+    // or record the coordinates of missed shot
+  }
 }
 
 export { Ship, Gameboard };

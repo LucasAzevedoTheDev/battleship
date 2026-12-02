@@ -117,4 +117,28 @@ describe("Gameboard", () => {
       expect(move).toBe(null);
     });
   });
+
+  describe("receiveAttack", () => {
+    test("takes a pair of coordinates and hit", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4, "right");
+      const hit = game.receiveAttack(4, 4);
+      expect(hit).toBe(true);
+    });
+    test("send the hit function to the correct ship", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4, "right");
+      game.receiveAttack(4, 4);
+      expect(ship.hitCount).toBe(1);
+    });
+    test("record coordinates of missed shot", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4, "right");
+      const hit = game.receiveAttack(9, 9);
+      expect(hit).toBe(9, 9);
+    });
+  });
 });
