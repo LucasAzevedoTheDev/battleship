@@ -37,6 +37,10 @@ function renderBoard(player) {
       cell.dataset.col = c;
       cell.style.border = "1px solid #ccc";
 
+      if (player.type === "real" && player.gameboard.grid[r][c] !== null) {
+        cell.style.backgroundColor = "red";
+      }
+
       board.appendChild(cell);
     }
   }
