@@ -13,7 +13,7 @@ const computerContainer = document.createElement("div");
 computerContainer.classList.add("computer-container");
 container.appendChild(computerContainer);
 
-function renderBoard(gameboard, player) {
+function renderBoard(player) {
   let board;
 
   if (player.type === "real") {
@@ -25,12 +25,12 @@ function renderBoard(gameboard, player) {
   board.innerHTML = "";
 
   board.style.display = "grid";
-  board.style.gridTemplateRows = `repeat(${gameboard.rows}, 1fr)`;
-  board.style.gridTemplateColumns = `repeat(${gameboard.cols}, 1fr)`;
+  board.style.gridTemplateRows = `repeat(${player.gameboard.rows}, 1fr)`;
+  board.style.gridTemplateColumns = `repeat(${player.gameboard.cols}, 1fr)`;
   board.style.gap = "2px";
 
-  for (let r = 0; r < gameboard.rows; r++) {
-    for (let c = 0; c < gameboard.cols; c++) {
+  for (let r = 0; r < player.gameboard.rows; r++) {
+    for (let c = 0; c < player.gameboard.cols; c++) {
       const cell = document.createElement("div");
       cell.className = "grid-cell";
       cell.dataset.row = r;
