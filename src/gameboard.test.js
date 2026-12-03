@@ -1,36 +1,5 @@
-import { Ship, Gameboard, Player } from "./factory.js";
-
-describe("ship creation", () => {
-  const ship = new Ship(1);
-
-  test("length", () => {
-    expect(ship).toHaveProperty("length");
-  });
-  test("hit", () => {
-    expect(ship).toHaveProperty("hit");
-  });
-  test("sunk", () => {
-    expect(ship).toHaveProperty("sunk");
-  });
-  test("sunk checker (not hit)", () => {
-    expect(ship.isSunk()).toBe(false);
-  });
-  test("hit increase", () => {
-    ship.hit();
-    expect(ship).toHaveProperty("hitCount", 1);
-  });
-  test("sunk checker (hit)", () => {
-    expect(ship.isSunk()).toBe(true);
-  });
-  test("is sunk after a few hits", () => {
-    const ship = new Ship(3);
-    ship.hit();
-    ship.hit();
-    ship.hit();
-
-    expect(ship.sunk).toBe(true);
-  });
-});
+import { Gameboard } from "./gameboard.js";
+import { Ship } from "./ship.js";
 
 describe("Gameboard", () => {
   describe("constructor", () => {
@@ -170,21 +139,5 @@ describe("Gameboard", () => {
       game.receiveAttack(4, 4);
       expect(game.isAllSunk()).toBe(true);
     });
-  });
-});
-
-describe("Player", () => {
-  test("new player has gameboard", () => {
-    const player1 = new Player("real");
-    expect(player1.gameboard).toBeInstanceOf(Gameboard);
-  });
-  test("two players don't share the same board", () => {
-    const player1 = new Player("real");
-    const player2 = new Player("computer");
-    expect(player1.gameboard).not.toBe(player2.gameboard);
-  });
-  test("player keep the type given", () => {
-    const player1 = new Player("real");
-    expect(player1.type).toBe("real");
   });
 });
