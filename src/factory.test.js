@@ -1,4 +1,4 @@
-import { Ship, Gameboard } from "./factory.js";
+import { Ship, Gameboard, Player } from "./factory.js";
 
 describe("ship creation", () => {
   const ship = new Ship(1);
@@ -146,8 +146,8 @@ describe("Gameboard", () => {
       game.placeShip(ship, 4, 4, "right");
       game.receiveAttack(4, 4);
       const secondHit = game.receiveAttack(4, 4);
-      expect(secondHit).toBe(null)
-    })
+      expect(secondHit).toBe(null);
+    });
   });
 
   describe("isAllSunk", () => {
@@ -170,5 +170,21 @@ describe("Gameboard", () => {
       game.receiveAttack(4, 4);
       expect(game.isAllSunk()).toBe(true);
     });
+  });
+});
+
+describe("Player", () => {
+  test("new player has gameboard", () => {
+    const player1 = new Player("real");
+    expect(player1.gameboard).toBeInstanceOf(Gameboard);
+  });
+  test("two players don't share the same board", () => {
+    const player1 = new Player("real");
+    const player2 = new Player("computer");
+    expect(player1.gameboard).not.toBe(player2.gameboard);
+  });
+  test("player keep the type given", () => {
+    const player1 = new Player("real");
+    expect(player1.type).toBe("real");
   });
 });
