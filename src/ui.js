@@ -1,0 +1,49 @@
+import "./styles.css";
+
+const body = document.querySelector("body");
+const container = document.createElement("div");
+container.classList.add("container");
+body.appendChild(container);
+
+const playerContainer = document.createElement("div");
+playerContainer.classList.add("player-container");
+container.appendChild(playerContainer);
+
+const computerContainer = document.createElement("div");
+computerContainer.classList.add("computer-container");
+container.appendChild(computerContainer);
+
+function renderBoard(player) {
+  let board;
+
+  if (player.type === "real") {
+    board = playerContainer;
+  } else if (player.type === "computer") {
+    board = computerContainer;
+  }
+
+  board.innerHTML = "";
+
+  board.style.display = "grid";
+  board.style.gridTemplateRows = `repeat(${player.gameboard.rows}, 1fr)`;
+  board.style.gridTemplateColumns = `repeat(${player.gameboard.cols}, 1fr)`;
+  board.style.gap = "2px";
+
+  for (let r = 0; r < player.gameboard.rows; r++) {
+    for (let c = 0; c < player.gameboard.cols; c++) {
+      const cell = document.createElement("div");
+      cell.className = "grid-cell";
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.style.border = "1px solid #ccc";
+
+      if (player.type === "real" && player.gameboard.grid[r][c] !== null) {
+        cell.style.backgroundColor = "red";
+      }
+
+      board.appendChild(cell);
+    }
+  }
+}
+
+export { renderBoard };
