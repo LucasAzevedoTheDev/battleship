@@ -140,6 +140,14 @@ describe("Gameboard", () => {
       game.receiveAttack(9, 9);
       expect(game.attacks.some(([r, c]) => r === 9 && c === 9)).toBe(true);
     });
+    test("returns null for repeated attacks", () => {
+      const ship = new Ship(2);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4, "right");
+      game.receiveAttack(4, 4);
+      const secondHit = game.receiveAttack(4, 4);
+      expect(secondHit).toBe(null)
+    })
   });
 
   describe("isAllSunk", () => {
