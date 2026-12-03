@@ -36,7 +36,14 @@ class Gameboard {
   }
 
   placeShip(ship, row, column, direction) {
-    if (this.grid[row][column] !== null) return null;
+    if (
+      row < 0 ||
+      row >= this.rows || 
+      column < 0 || 
+      column >= this.cols ||
+      this.grid[row][column] !== null
+    ) return null;
+    
     this.grid[row][column] = ship;
 
     if (ship.length > 1) {
