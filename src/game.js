@@ -1,11 +1,8 @@
-function attackCell(cell) {
-  // identify cell coordinates
-  const row = cell.dataset.row;
-  const col = cell.dataset.col;
-  // call receiveAttack
-  const result = cell.dataset.player.gameboard.receiveAttack(row, col);
-  // return result
-  return result;
+function attackCell(cell, player) {
+  const row = Number(cell.dataset.row);
+  const col = Number(cell.dataset.col);
+  
+  return player.gameboard.receiveAttack(row, col);
 }
 
 export { attackCell };

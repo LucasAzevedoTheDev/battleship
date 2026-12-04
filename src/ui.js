@@ -36,7 +36,6 @@ function renderBoard(player) {
       cell.className = "grid-cell";
       cell.dataset.row = r;
       cell.dataset.col = c;
-      cell.dataset.player = player;
       cell.style.border = "1px solid #ccc";
 
       if (player.type === "real" && player.gameboard.grid[r][c] !== null) {
@@ -45,7 +44,7 @@ function renderBoard(player) {
 
       if (player.type === "computer") {
         cell.addEventListener("click", (event) => {
-          attackCell(event.target);
+          attackCell(event.target, player);
           renderBoard(player);
         });
       }
