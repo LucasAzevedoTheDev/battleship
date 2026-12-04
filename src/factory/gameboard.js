@@ -4,6 +4,7 @@ class Gameboard {
     this.cols = 10;
     this.grid = [];
     this.attacks = [];
+    this.hits = [];
     this.misses = [];
     this.ships = [];
 
@@ -129,6 +130,7 @@ class Gameboard {
         this.misses.push([row, column]);
         return false;
       } else {
+        this.hits.push([row, column]);
         ship.hit();
         return true;
       }

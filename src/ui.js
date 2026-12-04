@@ -1,4 +1,5 @@
 import "./styles.css";
+import { attackCell } from "./game.js";
 
 const body = document.querySelector("body");
 const container = document.createElement("div");
@@ -41,7 +42,31 @@ function renderBoard(player) {
         cell.style.backgroundColor = "red";
       }
 
+      if (player.type === "computer") {
+        renderHits(player, cell);
+        cell.addEventListener("click", (event) => {
+          attackCell(event.target, player);
+          renderBoard(player);
+        });
+      }
+
       board.appendChild(cell);
+    }
+  }
+}
+
+function renderHits(player, cell) {
+  const hits = player.gameboard.hits;
+  const misses = player.gameboard.misses;
+
+  for (const [row, col] of hits) {
+    if (row === Number(cell.dataset.row) && col === Number(cell.dataset.col)) {
+      cell.style.backgroundColor = "green";
+    }
+  }
+  for (const [row, col] of misses) {
+    if (row === Number(cell.dataset.row) && col === Number(cell.dataset.col)) {
+      cell.style.backgroundColor = "black";
     }
   }
 }
