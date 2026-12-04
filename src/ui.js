@@ -41,6 +41,13 @@ function renderBoard(player) {
         cell.style.backgroundColor = "red";
       }
 
+      if (player.type === "computer") {
+        cell.addEventListener("click", (event) => {
+          attackCell(event.target);
+          renderBoard(player);
+        });
+      }
+
       board.appendChild(cell);
     }
   }
