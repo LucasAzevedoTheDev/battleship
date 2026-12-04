@@ -1,4 +1,5 @@
 import "./styles.css";
+import { attackCell } from "./game.js";
 
 const body = document.querySelector("body");
 const container = document.createElement("div");
@@ -35,6 +36,7 @@ function renderBoard(player) {
       cell.className = "grid-cell";
       cell.dataset.row = r;
       cell.dataset.col = c;
+      cell.dataset.player = player;
       cell.style.border = "1px solid #ccc";
 
       if (player.type === "real" && player.gameboard.grid[r][c] !== null) {
