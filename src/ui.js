@@ -42,15 +42,15 @@ function renderBoard(player, human) {
         cell.style.backgroundColor = "red";
       }
 
+      renderHits(player, cell);
+
       if (player.type === "computer") {
-        renderHits(player, cell);
         cell.addEventListener("click", (event) => {
           attackCell(event.target, player);
           renderBoard(player, human);
           const counterAttack = computerAttack(human);
           human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
           renderBoard(human);
-          console.log(human.gameboard.attacks);
         });
       }
 
@@ -65,7 +65,7 @@ function renderHits(player, cell) {
 
   for (const [row, col] of hits) {
     if (row === Number(cell.dataset.row) && col === Number(cell.dataset.col)) {
-      cell.style.backgroundColor = "green";
+      cell.style.backgroundColor = player.type === "real" ? "orange" : "green";
     }
   }
   for (const [row, col] of misses) {
