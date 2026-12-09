@@ -53,7 +53,7 @@ computer.gameboard.placeShip(ship9Enemy, 9, 3, "up");
 computer.gameboard.placeShip(ship10Enemy, 3, 8, "down");
 
 renderBoard(player);
-renderBoard(computer);
+renderBoard(computer, player);
 
 // CREATION ALGORITHM
 // Create 10 ships

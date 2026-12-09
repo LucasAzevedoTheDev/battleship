@@ -14,7 +14,7 @@ const computerContainer = document.createElement("div");
 computerContainer.classList.add("computer-container");
 container.appendChild(computerContainer);
 
-function renderBoard(player) {
+function renderBoard(player, human) {
   let board;
 
   if (player.type === "real") {
@@ -46,7 +46,8 @@ function renderBoard(player) {
         renderHits(player, cell);
         cell.addEventListener("click", (event) => {
           attackCell(event.target, player);
-          renderBoard(player);
+          renderBoard(player, human);
+          console.log(human);
         });
       }
 
