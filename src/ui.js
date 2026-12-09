@@ -1,5 +1,5 @@
 import "./styles.css";
-import { attackCell } from "./game.js";
+import { attackCell, computerAttack } from "./game.js";
 
 const body = document.querySelector("body");
 const container = document.createElement("div");
@@ -47,7 +47,10 @@ function renderBoard(player, human) {
         cell.addEventListener("click", (event) => {
           attackCell(event.target, player);
           renderBoard(player, human);
-          console.log(human);
+          const counterAttack = computerAttack(human);
+          human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
+          renderBoard(human);
+          console.log(human.gameboard.attacks);
         });
       }
 
