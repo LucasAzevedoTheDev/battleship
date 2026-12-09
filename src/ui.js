@@ -47,14 +47,28 @@ function renderBoard(player, human) {
       if (player.type === "computer") {
         cell.addEventListener("click", (event) => {
           const playerAttack = attackCell(event.target, player);
-          if (playerAttack === null) {
-            return alert("Position already attacked, please choose another one!");
 
+          if (playerAttack === null) {
+            return alert(
+              "Position already attacked, please choose another one!",
+            );
           }
+
           renderBoard(player, human);
+
+          if (player.gameboard.isAllSunk()) {
+            alert("You won!");
+            return;
+          }
+
           const counterAttack = computerAttack(human);
           human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
           renderBoard(human);
+
+          if (human.gameboard.isAllSunk()) {
+            alert("The computer won!");
+            return;
+          }
         });
       }
 
