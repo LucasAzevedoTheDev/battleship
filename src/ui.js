@@ -46,7 +46,11 @@ function renderBoard(player, human) {
 
       if (player.type === "computer") {
         cell.addEventListener("click", (event) => {
-          attackCell(event.target, player);
+          const playerAttack = attackCell(event.target, player);
+          if (playerAttack === null) {
+            return alert("Position already attacked, please choose another one!");
+
+          }
           renderBoard(player, human);
           const counterAttack = computerAttack(human);
           human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
