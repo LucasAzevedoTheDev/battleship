@@ -1,5 +1,5 @@
 import "./styles.css";
-import { attackCell } from "./game.js";
+import { attackCell, computerAttack } from "./game.js";
 
 const body = document.querySelector("body");
 const container = document.createElement("div");
@@ -14,7 +14,7 @@ const computerContainer = document.createElement("div");
 computerContainer.classList.add("computer-container");
 container.appendChild(computerContainer);
 
-function renderBoard(player) {
+function renderBoard(player, human) {
   let board;
 
   if (player.type === "real") {
@@ -42,11 +42,15 @@ function renderBoard(player) {
         cell.style.backgroundColor = "red";
       }
 
+      renderHits(player, cell);
+
       if (player.type === "computer") {
-        renderHits(player, cell);
         cell.addEventListener("click", (event) => {
           attackCell(event.target, player);
-          renderBoard(player);
+          renderBoard(player, human);
+          const counterAttack = computerAttack(human);
+          human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
+          renderBoard(human);
         });
       }
 
@@ -61,7 +65,7 @@ function renderHits(player, cell) {
 
   for (const [row, col] of hits) {
     if (row === Number(cell.dataset.row) && col === Number(cell.dataset.col)) {
-      cell.style.backgroundColor = "green";
+      cell.style.backgroundColor = player.type === "real" ? "orange" : "green";
     }
   }
   for (const [row, col] of misses) {
