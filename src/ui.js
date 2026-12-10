@@ -57,8 +57,7 @@ function renderBoard(player, human) {
           renderBoard(player, human);
 
           if (player.gameboard.isAllSunk()) {
-            alert("You won!");
-            return;
+            displayReset("computer");
           }
 
           const counterAttack = computerAttack(human);
@@ -66,8 +65,7 @@ function renderBoard(player, human) {
           renderBoard(human);
 
           if (human.gameboard.isAllSunk()) {
-            alert("The computer won!");
-            return;
+            displayReset("human");
           }
         });
       }
@@ -100,18 +98,23 @@ function displayReset(winner) {
 
   const resultPhrase = document.createElement("h3");
   resultPhrase.classList.add("result-phrase");
-  if (winner.type === "real") {
+  if (winner === "real") {
     resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
-  } else if (winner.type === "computer") {
+  } else if (winner === "computer") {
     resultPhrase.textContent = "All your ships were sunk! You lose!";
   }
 
   const resetButton = document.createElement("button");
   resetButton.classList.add("reset-button");
   resetButton.textContent = "Reset Game";
-  
+
+  resetButton.addEventListener("click", () => {
+    dialog.close();
+  });
+
   dialog.appendChild(resultPhrase);
   dialog.appendChild(resetButton);
+  dialog.showModal();
 }
 
 export { renderBoard };
