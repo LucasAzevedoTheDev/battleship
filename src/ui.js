@@ -93,4 +93,25 @@ function renderHits(player, cell) {
   }
 }
 
+function displayReset(winner) {
+  const dialog = document.createElement("dialog");
+  dialog.classList.add("dialog");
+  container.appendChild(dialog);
+
+  const resultPhrase = document.createElement("h3");
+  resultPhrase.classList.add("result-phrase");
+  if (winner.type === "real") {
+    resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
+  } else if (winner.type === "computer") {
+    resultPhrase.textContent = "All your ships were sunk! You lose!";
+  }
+
+  const resetButton = document.createElement("button");
+  resetButton.classList.add("reset-button");
+  resetButton.textContent = "Reset Game";
+  
+  dialog.appendChild(resultPhrase);
+  dialog.appendChild(resetButton);
+}
+
 export { renderBoard };
