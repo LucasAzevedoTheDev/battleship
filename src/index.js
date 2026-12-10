@@ -54,7 +54,7 @@ function startGame() {
   computer.gameboard.placeShip(ship10Enemy, 3, 8, "down");
 
   renderBoard(player);
-  renderBoard(computer, player);
+  renderBoard(computer, player, startGame);
 }
 
 startGame();

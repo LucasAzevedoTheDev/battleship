@@ -14,7 +14,7 @@ const computerContainer = document.createElement("div");
 computerContainer.classList.add("computer-container");
 container.appendChild(computerContainer);
 
-function renderBoard(player, human) {
+function renderBoard(player, human, onReset) {
   let board;
 
   if (player.type === "real") {
@@ -54,10 +54,10 @@ function renderBoard(player, human) {
             );
           }
 
-          renderBoard(player, human);
+          renderBoard(player, human, onReset);
 
           if (player.gameboard.isAllSunk()) {
-            displayReset("computer");
+            displayReset("computer", onReset);
           }
 
           const counterAttack = computerAttack(human);
@@ -65,7 +65,7 @@ function renderBoard(player, human) {
           renderBoard(human);
 
           if (human.gameboard.isAllSunk()) {
-            displayReset("human");
+            displayReset("human", onReset);
           }
         });
       }
@@ -91,17 +91,17 @@ function renderHits(player, cell) {
   }
 }
 
-function displayReset(winner) {
+function displayReset(winner, onReset) {
   const dialog = document.createElement("dialog");
   dialog.classList.add("dialog");
   container.appendChild(dialog);
 
   const resultPhrase = document.createElement("h3");
   resultPhrase.classList.add("result-phrase");
-  if (winner === "real") {
-    resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
-  } else if (winner === "computer") {
+  if (winner === "human") {
     resultPhrase.textContent = "All your ships were sunk! You lose!";
+  } else if (winner === "computer") {
+    resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
   }
 
   const resetButton = document.createElement("button");
@@ -110,6 +110,7 @@ function displayReset(winner) {
 
   resetButton.addEventListener("click", () => {
     dialog.close();
+    onReset();
   });
 
   dialog.appendChild(resultPhrase);
