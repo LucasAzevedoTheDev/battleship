@@ -14,7 +14,7 @@ const computerContainer = document.createElement("div");
 computerContainer.classList.add("computer-container");
 container.appendChild(computerContainer);
 
-function renderBoard(player, human) {
+function renderBoard(player, human, onReset) {
   let board;
 
   if (player.type === "real") {
@@ -47,14 +47,26 @@ function renderBoard(player, human) {
       if (player.type === "computer") {
         cell.addEventListener("click", (event) => {
           const playerAttack = attackCell(event.target, player);
-          if (playerAttack === null) {
-            return alert("Position already attacked, please choose another one!");
 
+          if (playerAttack === null) {
+            return alert(
+              "Position already attacked, please choose another one!",
+            );
           }
-          renderBoard(player, human);
+
+          renderBoard(player, human, onReset);
+
+          if (player.gameboard.isAllSunk()) {
+            displayReset("computer", onReset);
+          }
+
           const counterAttack = computerAttack(human);
           human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
           renderBoard(human);
+
+          if (human.gameboard.isAllSunk()) {
+            displayReset("human", onReset);
+          }
         });
       }
 
@@ -77,6 +89,33 @@ function renderHits(player, cell) {
       cell.style.backgroundColor = "black";
     }
   }
+}
+
+function displayReset(winner, onReset) {
+  const dialog = document.createElement("dialog");
+  dialog.classList.add("dialog");
+  container.appendChild(dialog);
+
+  const resultPhrase = document.createElement("h3");
+  resultPhrase.classList.add("result-phrase");
+  if (winner === "human") {
+    resultPhrase.textContent = "All your ships were sunk! You lose!";
+  } else if (winner === "computer") {
+    resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
+  }
+
+  const resetButton = document.createElement("button");
+  resetButton.classList.add("reset-button");
+  resetButton.textContent = "Reset Game";
+
+  resetButton.addEventListener("click", () => {
+    dialog.close();
+    onReset();
+  });
+
+  dialog.appendChild(resultPhrase);
+  dialog.appendChild(resetButton);
+  dialog.showModal();
 }
 
 export { renderBoard };
