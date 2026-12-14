@@ -11,8 +11,10 @@ const BOARD_SIZE = 10;
 
 let selectedShip = null;
 let selectedShipEl = null;
+const shipByButton = new WeakMap();
 let previewOrigin = null;
 let direction = "right";
+let lastPointerType = "mouse";
 let gamePhase = "placing"; // "placing" | "playing" | "over"
 
 let shipsContainer = null;
@@ -46,6 +48,23 @@ container.append(
   createBoardSection("Enemy waters", "computer-section", computerContainer),
   fleetTray,
 );
+
+// Touch has no hover, so taps preview the ship and wait for Confirm
+document.addEventListener("pointerdown", (event) => {
+  lastPointerType = event.pointerType;
+});
+
+document.addEventListener("keydown", (event) => {
+  lastPointerType = "keyboard";
+
+  const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+  const isDialogOpen = document.querySelector("dialog[open]") !== null;
+
+  if (event.key.toLowerCase() === "r" && !hasModifier && !isDialogOpen) {
+    // Same as pressing the button, which is hidden when there is nothing to rotate
+    if (gamePhase === "placing" && !rotateButton.hidden) rotateButton.click();
+  }
+});
 
 function createBoard() {
   const board = document.createElement("div");
@@ -117,8 +136,7 @@ function renderBoard(player, human, onReset) {
       const isMiss = hasSquare(misses, r, c);
 
       if (!isComputer && ship !== null) {
-        cell.classList.add("ship");
-        joinShipCell(cell, (row, col) => grid[row]?.[col] === ship);
+        drawHull(cell, (row, col) => grid[row]?.[col] === ship, "ship");
       }
 
       if (isHit) cell.appendChild(createMark("hit"));
@@ -138,6 +156,15 @@ function renderBoard(player, human, onReset) {
           if (isComputer) handleAttack(player, human, r, c, onReset);
           else handlePlacementClick(player, r, c);
         });
+
+        if (!isComputer) {
+          cell.addEventListener("pointerenter", (event) => {
+            if (event.pointerType === "mouse") showPreview(player, r, c);
+          });
+          cell.addEventListener("focus", () => {
+            if (lastPointerType === "keyboard") showPreview(player, r, c);
+          });
+        }
       }
 
       board.appendChild(cell);
@@ -155,15 +182,18 @@ function findCell(board, row, col) {
   return board.querySelector(`[data-row="${row}"][data-col="${col}"]`);
 }
 
-// Marks the sides where the ship continues, so its cells read as one hull
-function joinShipCell(cell, isSameShip) {
+// Draws one piece of a ship, open on the sides where the ship continues
+function drawHull(cell, isSameShip, type) {
   const row = Number(cell.dataset.row);
   const col = Number(cell.dataset.col);
 
-  cell.classList.toggle("join-up", isSameShip(row - 1, col));
-  cell.classList.toggle("join-right", isSameShip(row, col + 1));
-  cell.classList.toggle("join-down", isSameShip(row + 1, col));
-  cell.classList.toggle("join-left", isSameShip(row, col - 1));
+  const hull = document.createElement("span");
+  hull.classList.add("hull", type);
+  hull.classList.toggle("join-up", isSameShip(row - 1, col));
+  hull.classList.toggle("join-right", isSameShip(row, col + 1));
+  hull.classList.toggle("join-down", isSameShip(row + 1, col));
+  hull.classList.toggle("join-left", isSameShip(row, col - 1));
+  cell.appendChild(hull);
 }
 
 function createMark(type) {
@@ -310,22 +340,33 @@ function displayWelcome(ships) {
 function displayPlacement(player, ships) {
   setPhase("placing");
   renderBoard(player);
-  setStatus("Choose a ship to place.");
 
   const heading = document.createElement("h2");
   heading.textContent = "Ships to place";
 
+  const hint = document.createElement("p");
+  hint.classList.add("hint");
+  hint.textContent = matchMedia("(hover: none)").matches
+    ? "Tap a square to see the ship there, then confirm."
+    : "Click a square to place the ship. Press R to rotate it.";
+
   shipsContainer = document.createElement("div");
   shipsContainer.classList.add("ships-container");
 
-  for (const ship of ships) {
-    shipsContainer.appendChild(createShipButton(player, ship));
+  const largestFirst = [...ships].sort((a, b) => b.length - a.length);
+  for (const ship of largestFirst) {
+    shipsContainer.appendChild(createShipButton(ship));
   }
 
   rotateButton = createButton("Rotate", "secondary-button", () => {
     const next = (DIRECTIONS.indexOf(direction) + 1) % DIRECTIONS.length;
     direction = DIRECTIONS[next];
-    renderPreview(player);
+
+    if (previewOrigin) {
+      const { row, col } = previewOrigin;
+      showPreview(player, row, col);
+      confirmButton.disabled = !canPlaceSelectedShip(player, row, col);
+    }
   });
 
   confirmButton = createButton("Confirm", "primary-button", () => {
@@ -333,19 +374,21 @@ function displayPlacement(player, ships) {
     placeSelectedShip(player, row, col);
   });
 
+  // Stays disabled until the whole fleet is on the board
   startButton = createButton("Start game", "primary-button", () => {
     setPhase("playing");
     renderBoard(player);
     setStatus("Choose a square to attack.");
   });
-  startButton.hidden = true;
 
   const buttons = document.createElement("div");
   buttons.classList.add("tray-buttons");
   buttons.append(rotateButton, confirmButton, startButton);
 
-  fleetTray.replaceChildren(heading, shipsContainer, buttons);
-  resetSelection();
+  fleetTray.replaceChildren(heading, hint, shipsContainer, buttons);
+
+  direction = "right";
+  selectNextShip(ships.length);
 }
 
 function createButton(text, className, onClick) {
@@ -368,7 +411,7 @@ function createShipShape(length) {
   return shape;
 }
 
-function createShipButton(player, ship) {
+function createShipButton(ship) {
   const button = document.createElement("button");
   button.type = "button";
   button.classList.add("ship-button");
@@ -380,87 +423,122 @@ function createShipButton(player, ship) {
 
   button.appendChild(createShipShape(ship.length));
 
-  button.addEventListener("click", () => {
-    resetSelection();
-    selectedShip = ship;
-    selectedShipEl = button;
-    button.setAttribute("aria-pressed", "true");
-    renderBoard(player);
-    setStatus("Choose a square for your ship.");
-  });
+  button.addEventListener("click", () => selectShip(ship, button));
+  shipByButton.set(button, ship);
 
   return button;
 }
 
-function handlePlacementClick(player, row, col) {
-  if (!selectedShip) {
-    const isFleetPlaced = shipsContainer.children.length === 0;
-    return setStatus(
-      isFleetPlaced ? "Your fleet is ready." : "Choose a ship first.",
-    );
-  }
+function selectShip(ship, button) {
+  clearPreview();
+  if (selectedShipEl) selectedShipEl.setAttribute("aria-pressed", "false");
 
-  if (selectedShip.length === 1) return placeSelectedShip(player, row, col);
-
-  previewOrigin = { row, col };
-  renderPreview(player);
+  selectedShip = ship;
+  selectedShipEl = button;
+  button.setAttribute("aria-pressed", "true");
+  rotateButton.hidden = ship.length === 1;
 }
 
-function renderPreview(player) {
-  renderBoard(player);
+// Keeps the player going from one ship to the next until none is left
+function selectNextShip(fleetSize) {
+  const remaining = shipsContainer.children.length;
+  const isFleetPlaced = remaining === 0;
 
-  const { row, col } = previewOrigin;
+  startButton.disabled = !isFleetPlaced;
+
+  if (isFleetPlaced) {
+    clearPreview();
+    selectedShip = null;
+    selectedShipEl = null;
+    rotateButton.hidden = true;
+    fleetTray.querySelector("h2").hidden = true;
+    fleetTray.querySelector(".hint").hidden = true;
+    setStatus("All ships placed. Start the game when you're ready.");
+    return startButton.focus();
+  }
+
+  const button = shipsContainer.firstElementChild;
+  selectShip(shipByButton.get(button), button);
+  setStatus(`Place ship ${fleetSize - remaining + 1} of ${fleetSize}.`);
+}
+
+function canPlaceSelectedShip(player, row, col) {
   const cells = getShipCells(row, col, selectedShip.length, direction);
-  const isValid = isValidPlacement(player.gameboard, cells);
+  return isValidPlacement(player.gameboard, cells);
+}
+
+function clearPreview() {
+  for (const hull of playerContainer.querySelectorAll(".hull:not(.ship)")) {
+    hull.remove();
+  }
+
+  previewOrigin = null;
+  if (confirmButton) confirmButton.hidden = true;
+}
+
+function showPreview(player, row, col) {
+  if (!selectedShip) return;
+
+  const isConfirming = !confirmButton.hidden;
+  clearPreview();
+  confirmButton.hidden = !isConfirming;
+
+  previewOrigin = { row, col };
+  const type = canPlaceSelectedShip(player, row, col)
+    ? "preview"
+    : "preview-invalid";
+  drawShip(row, col, type);
+}
+
+function drawShip(row, col, type) {
+  const cells = getShipCells(row, col, selectedShip.length, direction);
 
   for (const [r, c] of cells) {
     const cell = findCell(playerContainer, r, c);
-    if (!cell) continue;
+    if (cell) drawHull(cell, (...square) => hasSquare(cells, ...square), type);
+  }
+}
 
-    cell.classList.add(isValid ? "preview" : "preview-invalid");
-    joinShipCell(cell, (joinRow, joinCol) =>
-      hasSquare(cells, joinRow, joinCol),
-    );
+function handlePlacementClick(player, row, col) {
+  if (!selectedShip) return;
+
+  if (lastPointerType === "touch" && selectedShip.length > 1) {
+    showPreview(player, row, col);
+    confirmButton.hidden = false;
+    confirmButton.disabled = !canPlaceSelectedShip(player, row, col);
+    return;
   }
 
-  rotateButton.hidden = false;
-  confirmButton.hidden = false;
-  confirmButton.disabled = !isValid;
-
-  const square = formatSquare(row, col);
-  setStatus(
-    isValid
-      ? `Rotate or confirm your ship at ${square}.`
-      : `The ship doesn't fit at ${square}. Rotate it or choose another square.`,
-  );
+  placeSelectedShip(player, row, col);
 }
 
 function placeSelectedShip(player, row, col) {
   const placed = player.gameboard.placeShip(selectedShip, row, col, direction);
 
   if (placed === null) {
+    const advice =
+      selectedShip.length === 1
+        ? "Choose another square."
+        : "Rotate it or choose another square.";
     return setStatus(
-      `${formatSquare(row, col)} is taken. Choose another square.`,
+      `The ship doesn't fit at ${formatSquare(row, col)}. ${advice}`,
     );
   }
 
+  // Drawn in place instead of re-rendering, so the hover state stays put
+  clearPreview();
+  drawShip(row, col, "ship");
+  for (const [r, c] of getShipCells(row, col, placed.length, direction)) {
+    findCell(playerContainer, r, c).setAttribute(
+      "aria-label",
+      `${formatSquare(r, c)}, your ship`,
+    );
+  }
+
+  const fleetSize =
+    player.gameboard.ships.length + shipsContainer.children.length - 1;
   selectedShipEl.remove();
-  resetSelection();
-  renderBoard(player);
-
-  const isFleetPlaced = shipsContainer.children.length === 0;
-  startButton.hidden = !isFleetPlaced;
-  setStatus(isFleetPlaced ? "Your fleet is ready." : "Choose the next ship.");
-}
-
-function resetSelection() {
-  if (selectedShipEl) selectedShipEl.setAttribute("aria-pressed", "false");
-  selectedShip = null;
-  selectedShipEl = null;
-  previewOrigin = null;
-  direction = "right";
-  rotateButton.hidden = true;
-  confirmButton.hidden = true;
+  selectNextShip(fleetSize);
 }
 
 export { renderBoard, displayPlacement, displayWelcome };

@@ -187,35 +187,33 @@ button.grid-cell:hover {
 }
 
 /* Ships: each cell draws its piece of the hull, open on the joined sides */
-.grid-cell.ship::before,
-.grid-cell.preview::before,
-.grid-cell.preview-invalid::before {
+.hull {
   --top: 13%;
   --right: 13%;
   --bottom: 13%;
   --left: 13%;
 
-  content: "";
   position: absolute;
   inset: var(--top) var(--right) var(--bottom) var(--left);
   border-radius: 45%;
+  pointer-events: none;
 }
 
-.grid-cell.ship::before {
+.hull.ship {
   background-color: var(--hull);
 }
 
-.grid-cell.preview::before {
+.hull.preview {
   background-color: rgb(233 180 76 / 35%);
   border: 2px dashed var(--brass);
 }
 
-.grid-cell.preview-invalid::before {
+.hull.preview-invalid {
   background-color: rgb(255 90 60 / 35%);
   border: 2px dashed var(--crayon);
 }
 
-.grid-cell.join-up::before {
+.hull.join-up {
   --top: -1px;
 
   border-top: 0;
@@ -223,7 +221,7 @@ button.grid-cell:hover {
   border-top-right-radius: 0;
 }
 
-.grid-cell.join-right::before {
+.hull.join-right {
   --right: -1px;
 
   border-right: 0;
@@ -231,7 +229,7 @@ button.grid-cell:hover {
   border-bottom-right-radius: 0;
 }
 
-.grid-cell.join-down::before {
+.hull.join-down {
   --bottom: -1px;
 
   border-bottom: 0;
@@ -239,7 +237,7 @@ button.grid-cell:hover {
   border-bottom-right-radius: 0;
 }
 
-.grid-cell.join-left::before {
+.hull.join-left {
   --left: -1px;
 
   border-left: 0;
@@ -297,6 +295,10 @@ button.grid-cell:hover {
   flex-direction: column;
   align-items: flex-start;
   gap: 1rem;
+}
+
+.hint {
+  color: var(--chalk);
 }
 
 .ships-container,
