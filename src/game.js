@@ -1,3 +1,5 @@
+const DIRECTIONS = ["right", "down", "left", "up"];
+
 function attackCell(cell, player) {
   const row = Number(cell.dataset.row);
   const col = Number(cell.dataset.col);
@@ -41,4 +43,30 @@ function isValidPlacement(gameboard, cells) {
   );
 }
 
-export { attackCell, computerAttack, getShipCells, isValidPlacement };
+function placeShipsRandomly(gameboard, ships) {
+  for (const ship of ships) {
+    let placed = false;
+
+    while (!placed) {
+      const row = Math.floor(Math.random() * gameboard.rows);
+      const col = Math.floor(Math.random() * gameboard.cols);
+      const direction =
+        DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+      const cells = getShipCells(row, col, ship.length, direction);
+
+      if (isValidPlacement(gameboard, cells)) {
+        gameboard.placeShip(ship, row, col, direction);
+        placed = true;
+      }
+    }
+  }
+}
+
+export {
+  DIRECTIONS,
+  attackCell,
+  computerAttack,
+  getShipCells,
+  isValidPlacement,
+  placeShipsRandomly,
+};
