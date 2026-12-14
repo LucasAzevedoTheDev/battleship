@@ -8,6 +8,8 @@
 
 A pirate-themed Battleship game against the computer, built with Vanilla JavaScript, HTML, and CSS. This project is part of [The Odin Project's](https://www.theodinproject.com/) JavaScript curriculum, focused on test-driven development and keeping the game logic separate from the DOM.
 
+🔗 [Live Demo](https://lucasazevedothedev.github.io/battleship/)
+
 ![App screenshot](screenshot.jpg)
 
 ## Features
