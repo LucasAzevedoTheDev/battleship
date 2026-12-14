@@ -1,4 +1,4 @@
-import { getShipCells, isValidPlacement } from "./game.js";
+import { getShipCells, isValidPlacement, placeShipsRandomly } from "./game.js";
 import { Gameboard } from "./factory/gameboard.js";
 import { Ship } from "./factory/ship.js";
 
@@ -55,5 +55,22 @@ describe("isValidPlacement", () => {
     const game = new Gameboard();
     isValidPlacement(game, getShipCells(2, 4, 3, "right"));
     expect(game.grid[2][4]).toBe(null);
+  });
+});
+
+describe("placeShipsRandomly", () => {
+  const lengths = [1, 1, 2, 2, 2, 3, 3, 3, 3, 4];
+  const totalCells = lengths.reduce((sum, length) => sum + length, 0);
+
+  test("places every ship without overlapping", () => {
+    for (let run = 0; run < 50; run++) {
+      const game = new Gameboard();
+      const ships = lengths.map((length) => new Ship(length));
+      placeShipsRandomly(game, ships);
+
+      expect(game.ships).toHaveLength(ships.length);
+      const occupied = game.grid.flat().filter((cell) => cell !== null);
+      expect(occupied).toHaveLength(totalCells);
+    }
   });
 });
