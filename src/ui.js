@@ -1,10 +1,29 @@
 import "./styles.css";
-import { attackCell, computerAttack } from "./game.js";
+import {
+  attackCell,
+  computerAttack,
+  getShipCells,
+  isValidPlacement,
+} from "./game.js";
 
 const body = document.querySelector("body");
 const container = document.createElement("div");
 container.classList.add("container");
 body.appendChild(container);
+
+const DIRECTIONS = ["right", "down", "left", "up"];
+
+let selectedShip = null;
+let selectedShipEl = null;
+let previewOrigin = null;
+let direction = "right";
+let gameStarted = false;
+
+let welcomeDialog = null;
+let shipsContainer = null;
+let rotateButton = null;
+let confirmButton = null;
+let startButton = null;
 
 const playerContainer = document.createElement("div");
 playerContainer.classList.add("player-container");
@@ -44,8 +63,16 @@ function renderBoard(player, human, onReset) {
 
       renderHits(player, cell);
 
+      if (player.type === "real" && !gameStarted) {
+        cell.addEventListener("click", () => {
+          handlePlacementClick(player, r, c);
+        });
+      }
+
       if (player.type === "computer") {
         cell.addEventListener("click", (event) => {
+          if (!gameStarted) return;
+
           const playerAttack = attackCell(event.target, player);
 
           if (playerAttack === null) {
@@ -118,27 +145,142 @@ function displayReset(winner, onReset) {
   dialog.showModal();
 }
 
-function displayWelcome(ships) {
-  const welcomeDialog = document.createElement("dialog");
+function displayWelcome(player, ships) {
+  gameStarted = false;
+  resetSelection();
+
+  if (welcomeDialog) welcomeDialog.remove();
+
+  welcomeDialog = document.createElement("dialog");
   welcomeDialog.classList.add("welcome-dialog");
   container.appendChild(welcomeDialog);
 
-  const shipsContainer = document.createElement("div");
+  shipsContainer = document.createElement("div");
   shipsContainer.classList.add("ships-container");
   welcomeDialog.appendChild(shipsContainer);
 
   ships.forEach((ship, index) => {
-    console.log(ship);
-    let length = ship.length;
-    let currentShip = index;
-
     const shipDisplay = document.createElement("p");
-    shipDisplay.classList.add(`${currentShip}-ship-display`);
-    shipDisplay.textContent = length;
+    shipDisplay.classList.add("ship-display", `${index}-ship-display`);
+    shipDisplay.textContent = ship.length;
     shipsContainer.appendChild(shipDisplay);
+
+    shipDisplay.addEventListener("click", () => {
+      if (selectedShipEl) selectedShipEl.classList.remove("selected");
+      selectedShip = ship;
+      selectedShipEl = shipDisplay;
+      selectedShipEl.classList.add("selected");
+      previewOrigin = null;
+      direction = "right";
+      hidePreviewButtons();
+      renderBoard(player);
+    });
   });
 
-  welcomeDialog.showModal();
+  const buttons = document.createElement("div");
+  buttons.classList.add("welcome-buttons");
+  welcomeDialog.appendChild(buttons);
+
+  rotateButton = document.createElement("button");
+  rotateButton.textContent = "Rotate";
+  rotateButton.addEventListener("click", () => {
+    const next = (DIRECTIONS.indexOf(direction) + 1) % DIRECTIONS.length;
+    direction = DIRECTIONS[next];
+    renderPreview(player);
+  });
+
+  confirmButton = document.createElement("button");
+  confirmButton.textContent = "Confirm";
+  confirmButton.addEventListener("click", () => {
+    const { row, col } = previewOrigin;
+    const placed = player.gameboard.placeShip(
+      selectedShip,
+      row,
+      col,
+      direction,
+    );
+
+    if (placed === null) {
+      return alert("Invalid position, please choose another one!");
+    }
+
+    finishPlacement(player);
+  });
+
+  startButton = document.createElement("button");
+  startButton.textContent = "Start Game";
+  startButton.addEventListener("click", () => {
+    gameStarted = true;
+    welcomeDialog.close();
+    welcomeDialog.remove();
+    welcomeDialog = null;
+    renderBoard(player);
+  });
+
+  buttons.append(rotateButton, confirmButton, startButton);
+  hidePreviewButtons();
+  startButton.hidden = true;
+
+  welcomeDialog.show();
+}
+
+function handlePlacementClick(player, row, col) {
+  if (!selectedShip) return;
+
+  if (selectedShip.length === 1) {
+    const placed = player.gameboard.placeShip(selectedShip, row, col);
+
+    if (placed === null) {
+      return alert("Invalid position, please choose another one!");
+    }
+
+    return finishPlacement(player);
+  }
+
+  previewOrigin = { row, col };
+  renderPreview(player);
+  rotateButton.hidden = false;
+  confirmButton.hidden = false;
+}
+
+function renderPreview(player) {
+  renderBoard(player);
+
+  const { row, col } = previewOrigin;
+  const cells = getShipCells(row, col, selectedShip.length, direction);
+  const previewClass = isValidPlacement(player.gameboard, cells)
+    ? "preview"
+    : "preview-invalid";
+
+  for (const [r, c] of cells) {
+    const cell = playerContainer.querySelector(
+      `[data-row="${r}"][data-col="${c}"]`,
+    );
+    if (cell) cell.classList.add(previewClass);
+  }
+}
+
+function finishPlacement(player) {
+  selectedShipEl.remove();
+  resetSelection();
+  renderBoard(player);
+
+  if (shipsContainer.children.length === 0) {
+    startButton.hidden = false;
+  }
+}
+
+function resetSelection() {
+  selectedShip = null;
+  selectedShipEl = null;
+  previewOrigin = null;
+  direction = "right";
+  hidePreviewButtons();
+}
+
+function hidePreviewButtons() {
+  if (rotateButton) rotateButton.hidden = true;
+  if (confirmButton) confirmButton.hidden = true;
 }
 
 export { renderBoard, displayWelcome };
