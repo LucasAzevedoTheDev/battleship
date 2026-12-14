@@ -210,6 +210,11 @@ button.grid-cell:hover {
   border: 2px dashed var(--brass);
 }
 
+.board.anchored .hull.preview {
+  background-color: rgb(233 180 76 / 75%);
+  border-style: solid;
+}
+
 .hull.preview-invalid {
   background-color: rgb(255 90 60 / 35%);
   border: 2px dashed var(--crayon);
@@ -405,6 +410,13 @@ button.grid-cell:hover {
 .secondary-button {
   background: none;
   border-color: var(--chalk);
+}
+
+/* The mouse turns the ship by itself, so only touch screens need the button */
+@media not all and (any-pointer: coarse) {
+  .rotate-button {
+    display: none;
+  }
 }
 
 .primary-button:disabled {

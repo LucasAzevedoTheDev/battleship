@@ -2,6 +2,7 @@ import "./styles.css";
 import {
   DIRECTIONS,
   formatSquare,
+  getDirectionTowards,
   getShipCells,
   isValidPlacement,
   playRound,
@@ -13,6 +14,7 @@ let selectedShip = null;
 let selectedShipEl = null;
 const shipByButton = new WeakMap();
 let previewOrigin = null;
+let isAnchored = false; // The first click fixed the ship to previewOrigin
 let direction = "right";
 let lastPointerType = "mouse";
 let gamePhase = "placing"; // "placing" | "playing" | "over"
@@ -74,6 +76,11 @@ document.addEventListener("keydown", (event) => {
 
   const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
   const isDialogOpen = document.querySelector("dialog[open]") !== null;
+
+  if (event.key === "Escape" && isAnchored) {
+    clearPreview();
+    setStatus("Choose another square for the ship.");
+  }
 
   if (event.key.toLowerCase() === "r" && !hasModifier && !isDialogOpen) {
     // Same as pressing the button, which is hidden when there is nothing to rotate
@@ -174,10 +181,14 @@ function renderBoard(player, human, onReset) {
 
         if (!isComputer) {
           cell.addEventListener("pointerenter", (event) => {
-            if (event.pointerType === "mouse") showPreview(player, r, c);
+            if (event.pointerType === "touch") return;
+            if (isAnchored) turnShipTowards(player, r, c);
+            else showPreview(player, r, c);
           });
           cell.addEventListener("focus", () => {
-            if (lastPointerType === "keyboard") showPreview(player, r, c);
+            if (lastPointerType !== "keyboard") return;
+            isAnchored = false;
+            showPreview(player, r, c);
           });
         }
       }
@@ -398,7 +409,7 @@ function displayPlacement(player, ships) {
   hint.classList.add("hint");
   hint.textContent = matchMedia("(hover: none)").matches
     ? "Tap a square to see the ship there, then confirm."
-    : "Click a square to place the ship. Press R to rotate it.";
+    : "Click a square, move the mouse to turn the ship, then click again to place it. Press Esc to pick another square.";
 
   shipsContainer = document.createElement("div");
   shipsContainer.classList.add("ships-container");
@@ -429,6 +440,8 @@ function displayPlacement(player, ships) {
     renderBoard(player);
     setStatus("Choose a square to attack.");
   });
+
+  rotateButton.classList.add("rotate-button");
 
   const buttons = document.createElement("div");
   buttons.classList.add("tray-buttons");
@@ -469,7 +482,10 @@ function createShipButton(ship) {
 
   button.appendChild(createShipShape(ship.length));
 
-  button.addEventListener("click", () => selectShip(ship, button));
+  button.addEventListener("click", () => {
+    selectShip(ship, button);
+    setStatus("Choose a square for this ship.");
+  });
   shipByButton.set(button, ship);
 
   return button;
@@ -513,27 +529,56 @@ function canPlaceSelectedShip(player, row, col) {
   return isValidPlacement(player.gameboard, cells);
 }
 
-function clearPreview() {
+function removePreviewHulls() {
   for (const hull of playerContainer.querySelectorAll(".hull:not(.ship)")) {
     hull.remove();
   }
+}
 
+function clearPreview() {
+  removePreviewHulls();
   previewOrigin = null;
-  if (confirmButton) confirmButton.hidden = true;
+  isAnchored = false;
+  confirmButton.hidden = true;
 }
 
 function showPreview(player, row, col) {
   if (!selectedShip) return;
 
-  const isConfirming = !confirmButton.hidden;
-  clearPreview();
-  confirmButton.hidden = !isConfirming;
-
+  removePreviewHulls();
   previewOrigin = { row, col };
   const type = canPlaceSelectedShip(player, row, col)
     ? "preview"
     : "preview-invalid";
   drawShip(row, col, type);
+  playerContainer.classList.toggle("anchored", isAnchored);
+}
+
+function anchorShip(player, row, col) {
+  // Starts in a direction that fits, so the second click is always possible
+  const firstDirection = direction;
+  const fittingDirection = [firstDirection, ...DIRECTIONS].find((option) => {
+    direction = option;
+    return canPlaceSelectedShip(player, row, col);
+  });
+
+  if (!fittingDirection) {
+    direction = firstDirection;
+    return setStatus(
+      `The ship doesn't fit at ${formatSquare(row, col)}. Choose another square.`,
+    );
+  }
+
+  isAnchored = true;
+  showPreview(player, row, col);
+  setStatus("Turn the ship with the mouse, then click to place it.");
+}
+
+function turnShipTowards(player, row, col) {
+  const origin = previewOrigin;
+  direction =
+    getDirectionTowards(origin.row, origin.col, row, col) ?? direction;
+  showPreview(player, origin.row, origin.col);
 }
 
 function drawShip(row, col, type) {
@@ -555,11 +600,25 @@ function handlePlacementClick(player, row, col) {
     return;
   }
 
+  // The second click can land on any square: the ship stays where it was fixed
+  if (isAnchored) {
+    return placeSelectedShip(player, previewOrigin.row, previewOrigin.col);
+  }
+
+  // The keyboard turns the ship with R, so Enter places it right away
+  if (lastPointerType !== "keyboard" && selectedShip.length > 1) {
+    return anchorShip(player, row, col);
+  }
+
   placeSelectedShip(player, row, col);
 }
 
 function placeSelectedShip(player, row, col) {
   const placed = player.gameboard.placeShip(selectedShip, row, col, direction);
+
+  if (placed === null && isAnchored) {
+    return setStatus("The ship doesn't fit that way. Turn it and click again.");
+  }
 
   if (placed === null) {
     const advice =
