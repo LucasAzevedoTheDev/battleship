@@ -12,6 +12,10 @@ function computerAttack(player) {
   return [row, col];
 }
 
+function formatSquare(row, col) {
+  return `${String.fromCharCode(65 + col)}${row + 1}`;
+}
+
 function getShipCells(row, col, length, direction) {
   const cells = [];
 
@@ -23,6 +27,20 @@ function getShipCells(row, col, length, direction) {
   }
 
   return cells;
+}
+
+// Direction from one square to another, along the axis with the larger distance
+function getDirectionTowards(fromRow, fromCol, toRow, toCol) {
+  const rowDistance = toRow - fromRow;
+  const colDistance = toCol - fromCol;
+
+  if (rowDistance === 0 && colDistance === 0) return null;
+
+  if (Math.abs(colDistance) >= Math.abs(rowDistance)) {
+    return colDistance > 0 ? "right" : "left";
+  }
+
+  return rowDistance > 0 ? "down" : "up";
 }
 
 function isValidPlacement(gameboard, cells) {
@@ -76,6 +94,8 @@ function playRound(human, computer, row, col) {
 export {
   DIRECTIONS,
   computerAttack,
+  formatSquare,
+  getDirectionTowards,
   getShipCells,
   isValidPlacement,
   placeShipsRandomly,

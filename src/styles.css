@@ -1,66 +1,659 @@
+/* Colors and textures come from the ship sprites, see images/CREDITS.md */
+:root {
+  --cream: #f3e6c8;
+  --ink: #2f2012;
+  --gold: #ffcf5c;
+  --sail-red: #a83d3d;
+  --grid-line: rgb(255 255 255 / 20%);
+  --lettering: "Jacquard 24", serif;
+
+  --sea: url("./images/sea.png") 0 0 / 192px;
+  --frame: url("./images/frame.png") 8 / 1rem stretch;
+  --parchment: url("./images/parchment.png") 8 fill / 1rem round;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+body {
+  min-height: 100dvh;
+  background: url("./images/deck.png") center top / 512px;
+  color: var(--cream);
+  font:
+    400 1.375rem/1.25 "Jersey 20",
+    sans-serif;
+  image-rendering: pixelated;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--gold);
+  box-shadow: 0 0 0 6px var(--ink);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+h1,
+h2 {
+  font-family: var(--lettering);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+h1 {
+  grid-area: title;
+  font-size: var(--title-size);
+  text-align: center;
+  text-shadow:
+    0 3px 0 #968574,
+    0 7px 0 #1c130b;
+}
+
+h2 {
+  font-size: 2.25rem;
+}
+
+/* Layout: the message over one large centered board, the rest beside it */
 .container {
+  /* Keeps the large board inside the window, with room for the side column */
+  --title-size: clamp(4rem, min(20vw, 13dvh), 8rem);
+  --around-board: 10.5rem;
+  --board-size: min(
+    clamp(18rem, 100dvh - var(--title-size) * 1.1 - var(--around-board), 48rem),
+    100vw - 40rem
+  );
+
+  overflow-x: clip; /* Animations can reach past the edge for a moment */
   width: 100%;
-  height: 100vh;
-  background-color: black;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-evenly;
+  max-width: 96rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--board-size)) minmax(
+      0,
+      1fr
+    );
+  grid-template-rows: auto auto 1fr;
+  gap: 1rem 2rem;
 }
 
-.player-container,
-.computer-container {
-  width: 40%;
-  height: 70vh;
-  background-color: rgb(36, 36, 199);
+.container[data-phase="placing"] {
+  grid-template-areas:
+    "title title title"
+    "status status status"
+    ". player tray";
 }
 
-.welcome-dialog {
-  width: 40%;
-  background-color: yellow;
-  position: fixed;
-  bottom: 1rem;
-  left: 50%;
-  right: auto;
-  margin: 0;
-  transform: translateX(-50%);
-  padding: 1rem;
+.container:not([data-phase="placing"]) {
+  grid-template-areas:
+    "title title title"
+    "status status status"
+    "fleet computer player";
 }
 
-.ships-container {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
+.container[data-phase="over"] {
+  grid-template-areas:
+    "title title title"
+    "status status status"
+    "fleet computer restart"
+    "fleet computer player";
+  grid-template-rows: auto auto auto 1fr;
+}
+
+.play-again {
+  grid-area: restart;
+  justify-self: start;
+}
+
+.container[data-phase="placing"] .computer-section,
+.container[data-phase="placing"] .enemy-panel,
+.container:not([data-phase="placing"]) .fleet-tray {
+  display: none;
+}
+
+.status {
+  grid-area: status;
+  min-height: 1.2em;
+  margin-bottom: 0.75rem;
+  font-size: 2.25rem;
+  text-align: center;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.status span {
+  display: inline-block;
+  padding: 0 0.75rem;
+}
+
+/* Holds the color long enough to be read, then goes back to plain text */
+.status .flash {
+  --flash: #1f6ba3;
+  --flash-text: #fff;
+
+  animation: flash 1.6s;
+}
+
+.status .hit {
+  --flash: var(--sail-red);
+}
+
+.status .sunk {
+  --flash: var(--gold);
+  --flash-text: var(--ink);
+}
+
+@keyframes flash {
+  0%,
+  85% {
+    background-color: var(--flash);
+    color: var(--flash-text);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status .flash {
+    animation:
+      flash 1.6s,
+      stamp 0.25s steps(4);
+  }
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(1.25);
+  }
+}
+
+/* Boards */
+.board-section {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-content: start;
+}
+
+.player-section {
+  grid-area: player;
+}
+
+.computer-section {
+  grid-area: computer;
+}
+
+@media (min-width: 64.0625rem) {
+  /* Balances the row labels, so the board itself sits in the center */
+  .container[data-phase="placing"] .player-section,
+  .computer-section {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem;
+  }
+
+  .fleet-tray {
+    max-width: 22rem;
+  }
+
+  .container:not([data-phase="placing"]) .player-section {
+    max-width: 19rem;
+  }
+
+  /* The side columns start level with the board instead of its labels */
+  .fleet-tray,
+  .enemy-panel,
+  .play-again,
+  .container[data-phase="playing"] .player-section {
+    margin-top: 1.5rem;
+  }
+
+  .enemy-panel {
+    --ship-height: 1.5rem;
+
+    max-width: 16rem;
+    justify-self: end;
+  }
+}
+
+.board-section h2 {
+  grid-area: 1 / 2;
   margin-bottom: 0.75rem;
 }
 
-.ship-display {
-  cursor: pointer;
-  padding: 0.25rem 0.75rem;
-  border: 2px solid black;
+/* The large board speaks for itself, its heading only helps screen readers */
+.computer-section h2,
+.container[data-phase="placing"] .player-section h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.ship-display.selected {
-  background-color: black;
-  color: yellow;
+.column-labels,
+.row-labels {
+  display: grid;
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
-.welcome-buttons {
+.column-labels {
+  grid-column: 2;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  justify-items: center;
+  padding: 0 1rem 0.25rem;
+}
+
+.row-labels {
+  grid-column: 1;
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  align-items: center;
+  padding-block: 1rem;
+}
+
+.board {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr));
+  background: var(--sea) padding-box;
+  border: 1rem solid transparent;
+  border-image: var(--frame);
+}
+
+.grid-cell {
+  position: relative;
+  min-width: 0;
+  background: none;
+  border: 0 solid var(--grid-line);
+  border-width: 0 1px 1px 0;
+}
+
+button.grid-cell:hover {
+  background-color: rgb(255 255 255 / 22%);
+}
+
+.computer-section .grid-cell {
+  cursor: crosshair;
+}
+
+.container[data-phase="over"] .grid-cell {
+  cursor: default;
+}
+
+/* Ships: pixel art on a layer over the squares */
+.ship-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.ship-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.board-ship {
+  position: absolute;
+}
+
+.board-ship.preview {
+  outline: 2px dashed var(--gold);
+  outline-offset: -2px;
+}
+
+.board-ship.preview .ship-art {
+  opacity: 0.65;
+}
+
+.board.anchored .preview {
+  background-color: rgb(255 207 92 / 35%);
+  outline-style: solid;
+}
+
+.board.anchored .preview .ship-art {
+  opacity: 1;
+}
+
+.board-ship.preview-invalid {
+  background-color: rgb(168 61 61 / 60%);
+  outline: 2px dashed var(--cream);
+  outline-offset: -2px;
+}
+
+.board-ship.preview-invalid .ship-art {
+  opacity: 0.5;
+}
+
+/* Shots: enemy ships show the broken piece itself instead of a mark */
+.grid-cell.miss::before,
+.player-section .grid-cell.hit::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  z-index: 2;
+  background: url("./images/miss.png") center / 100% 100%;
+  pointer-events: none;
+}
+
+.player-section .grid-cell.hit::before {
+  background-image: url("./images/hit.png");
+}
+
+/* Only the latest shot on each board goes off, four frames and gone */
+@media (prefers-reduced-motion: no-preference) {
+  .last-attack::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    z-index: 2;
+    background: url("./images/splash.png") 0 0 / 400% 100%;
+    opacity: 0;
+    pointer-events: none;
+    animation: burst 0.45s steps(4);
+  }
+
+  .last-attack.hit::after {
+    background-image: url("./images/explosion.png");
+  }
+}
+
+@keyframes burst {
+  from {
+    background-position: 0 0;
+    opacity: 1;
+  }
+
+  to {
+    background-position: 133.33% 0;
+    opacity: 1;
+  }
+}
+
+/* Enemy fleet */
+.enemy-panel {
+  grid-area: fleet;
+  align-self: start;
+  padding: 0.25rem;
+  border: 1rem solid transparent;
+  border-image: var(--parchment);
+  color: var(--ink);
+}
+
+.enemy-count {
+  margin-bottom: 0.75rem;
+}
+
+.enemy-fleet {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.ship-shape.sunk {
+  position: relative;
+}
+
+.ship-shape.sunk .ship-art {
+  opacity: 0.5;
+}
+
+.ship-shape.sunk::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1.5px) -0.25rem auto;
+  height: 3px;
+  background-color: var(--sail-red);
+}
+
+/* Fleet tray */
+.fleet-tray {
+  grid-area: tray;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.ships-container,
+.tray-buttons {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  justify-content: center;
 }
 
-.grid-cell.preview {
-  background-color: lightgreen !important;
+.ships-container {
+  padding: 0.25rem;
+  border: 1rem solid transparent;
+  border-image: var(--parchment);
 }
 
-.grid-cell.preview-invalid {
-  background-color: salmon !important;
+.ship-button {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  display: flex;
+  align-items: center;
+  background: none;
+  border: 3px solid transparent;
+}
+
+.ship-shape {
+  display: block;
+  height: var(--ship-height, 2.25rem);
+  aspect-ratio: var(--length);
+}
+
+.ship-button:hover {
+  border-color: #b98f55;
+}
+
+.ship-button[aria-pressed="true"] {
+  background-color: #d0b47c;
+  border-color: var(--sail-red);
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 3.5rem;
+  padding: 0 1rem 0.25rem;
+  background: none;
+  color: #fff;
+  border: 15px solid transparent;
+  border-width: 12px 15px 15px;
+  border-image: url("./images/button-red.png") 4 5 5 fill / 12px 15px 15px;
+  font-size: 1.625rem;
+  line-height: 1;
+}
+
+.secondary-button {
+  border-image-source: url("./images/button-wood.png");
+}
+
+.primary-button:hover:enabled,
+.secondary-button:hover {
+  filter: brightness(1.12);
+}
+
+.primary-button:active:enabled,
+.secondary-button:active {
+  transform: translateY(3px);
+}
+
+/* The mouse turns the ship by itself, so only touch screens need the button */
+@media not all and (any-pointer: coarse) {
+  .rotate-button {
+    display: none;
+  }
+}
+
+.primary-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Dialogs */
+.dialog {
+  margin: auto;
+  padding: 2rem;
+  text-align: center;
+  max-width: 24rem;
+  background: none;
+  color: var(--ink);
+  border: 1.5rem solid transparent;
+  border-image: var(--parchment);
+  border-image-width: 1.5rem;
+}
+
+.dialog::backdrop {
+  background-color: rgb(28 19 11 / 65%);
+  -webkit-backdrop-filter: blur(32px);
+  backdrop-filter: blur(32px);
+}
+
+.dialog h2 {
+  font-size: 4rem;
+}
+
+.dialog p {
+  margin: 0.75rem 0 2rem;
+  font-size: 1.5rem;
+}
+
+.welcome-dialog {
+  max-width: min(42rem, 100% - 2rem);
+  padding: 1.5rem;
+}
+
+.welcome-dialog h2 {
+  font-size: clamp(4rem, 18vw, 6rem);
+}
+
+.welcome-dialog p {
+  max-width: 28rem;
+  margin: 1rem auto 2rem;
+  text-wrap: balance;
+}
+
+.dialog .primary-button {
+  padding-inline: 2rem;
+  font-size: 1.875rem;
+}
+
+.fleet-list {
+  margin-bottom: 2.25rem;
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+  background: var(--sea) padding-box;
+  border: 1rem solid transparent;
+  border-image: var(--frame);
+  color: #fff;
+  text-align: left;
+  list-style: none;
+  overflow: hidden;
+}
+
+.fleet-list li {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.fleet-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog {
+    animation: surface 0.35s ease-out both;
+  }
+
+  .dialog::backdrop {
+    animation: fade 0.35s ease-out both;
+  }
+
+  .fleet-shapes .ship-shape {
+    animation: sail 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    animation-delay: calc(0.3s + var(--order) * 0.09s);
+  }
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sail {
+  from {
+    opacity: 0;
+    transform: translateX(16rem);
+  }
+}
+
+@media (max-width: 64rem) {
+  .container {
+    padding: 1.25rem 1rem;
+    grid-template-columns: minmax(0, 38rem);
+    justify-content: center;
+    grid-template-rows: none;
+  }
+
+  .container[data-phase="placing"] {
+    grid-template-areas: "title" "status" "player" "tray";
+  }
+
+  .container:not([data-phase="placing"]) {
+    grid-template-areas: "title" "status" "computer" "fleet" "player";
+  }
+
+  .container[data-phase="over"] {
+    grid-template-areas: "title" "status" "restart" "computer" "fleet" "player";
+    grid-template-rows: none;
+  }
+
+  .status {
+    min-height: 2.4em;
+    font-size: 1.75rem;
+  }
+
+  .welcome-dialog {
+    padding: 0;
+  }
+
+  .fleet-list {
+    padding: 0.75rem;
+  }
+
+  .fleet-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .enemy-panel {
+    --ship-height: 1.125rem;
+  }
 }
