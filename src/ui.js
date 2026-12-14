@@ -54,7 +54,9 @@ const enemyFleet = document.createElement("ul");
 enemyFleet.classList.add("enemy-fleet");
 enemyFleet.setAttribute("aria-label", "Enemy fleet");
 
-computerSection.append(enemyCount);
+const enemyPanel = document.createElement("section");
+enemyPanel.classList.add("enemy-panel");
+enemyPanel.append(enemyCount, enemyFleet);
 
 const fleetTray = document.createElement("section");
 fleetTray.classList.add("fleet-tray");
@@ -64,7 +66,7 @@ container.append(
   status,
   createBoardSection("Your waters", "player-section", playerContainer),
   computerSection,
-  enemyFleet,
+  enemyPanel,
   fleetTray,
 );
 
@@ -223,8 +225,8 @@ function renderEnemyFleet(ships) {
   const remaining = ships.filter((ship) => !ship.sunk).length;
   enemyCount.textContent =
     remaining === 0
-      ? "No ships left"
-      : `${remaining} ${remaining === 1 ? "ship" : "ships"} left`;
+      ? "No enemy ships left"
+      : `${remaining} enemy ${remaining === 1 ? "ship" : "ships"} left`;
 
   const items = sortLargestFirst(ships).map((ship) => {
     const item = document.createElement("li");
