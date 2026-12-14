@@ -7,6 +7,7 @@ class Gameboard {
     this.hits = [];
     this.misses = [];
     this.ships = [];
+    this.placements = [];
 
     for (let i = 0; i < this.rows; i++) {
       this.grid[i] = [];
@@ -111,6 +112,7 @@ class Gameboard {
       }
     }
     this.ships.push(ship);
+    this.placements.push({ ship, row, column, direction });
     return ship;
   }
 

@@ -53,6 +53,15 @@ describe("Gameboard", () => {
       expect(game.grid[5][4]).toBe(ship);
       expect(game.grid[6][4]).toBe(ship);
     });
+    test("remembers where each ship was placed", () => {
+      const ship = new Ship(3);
+      const game = new Gameboard();
+      game.placeShip(ship, 4, 4, "up");
+      game.placeShip(new Ship(1), 4, 4);
+      expect(game.placements).toEqual([
+        { ship, row: 4, column: 4, direction: "up" },
+      ]);
+    });
     test("doesn't overlap taken cells", () => {
       const ship = new Ship(1);
       const game = new Gameboard();
