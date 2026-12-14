@@ -1,10 +1,9 @@
 import "./styles.css";
 import {
   DIRECTIONS,
-  attackCell,
-  computerAttack,
   getShipCells,
   isValidPlacement,
+  playRound,
 } from "./game.js";
 
 const body = document.querySelector("body");
@@ -69,29 +68,23 @@ function renderBoard(player, human, onReset) {
       }
 
       if (player.type === "computer") {
-        cell.addEventListener("click", (event) => {
+        cell.addEventListener("click", () => {
           if (gamePhase !== "playing") return;
 
-          const playerAttack = attackCell(event.target, player);
+          const { repeated, winner } = playRound(human, player, r, c);
 
-          if (playerAttack === null) {
+          if (repeated) {
             return alert(
               "Position already attacked, please choose another one!",
             );
           }
 
           renderBoard(player, human, onReset);
-
-          if (player.gameboard.isAllSunk()) {
-            displayReset("computer", onReset);
-          }
-
-          const counterAttack = computerAttack(human);
-          human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
           renderBoard(human);
 
-          if (human.gameboard.isAllSunk()) {
-            displayReset("human", onReset);
+          if (winner) {
+            gamePhase = "over";
+            displayReset(winner, onReset);
           }
         });
       }
@@ -125,9 +118,9 @@ function displayReset(winner, onReset) {
   const resultPhrase = document.createElement("h3");
   resultPhrase.classList.add("result-phrase");
   if (winner === "human") {
-    resultPhrase.textContent = "All your ships were sunk! You lose!";
-  } else if (winner === "computer") {
     resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
+  } else if (winner === "computer") {
+    resultPhrase.textContent = "All your ships were sunk! You lose!";
   }
 
   const resetButton = document.createElement("button");

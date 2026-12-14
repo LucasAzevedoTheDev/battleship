@@ -1,12 +1,5 @@
 const DIRECTIONS = ["right", "down", "left", "up"];
 
-function attackCell(cell, player) {
-  const row = Number(cell.dataset.row);
-  const col = Number(cell.dataset.col);
-
-  return player.gameboard.receiveAttack(row, col);
-}
-
 function computerAttack(player) {
   let row;
   let col;
@@ -82,7 +75,6 @@ function playRound(human, computer, row, col) {
 
 export {
   DIRECTIONS,
-  attackCell,
   computerAttack,
   getShipCells,
   isValidPlacement,
