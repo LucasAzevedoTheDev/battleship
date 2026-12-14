@@ -1,5 +1,5 @@
 import "./styles.css";
-import { renderBoard } from "./ui.js";
+import { renderBoard, displayWelcome } from "./ui.js";
 import { Player } from "./factory/player.js";
 // import { Gameboard } from "./factory/gameboard.js";
 import { Ship } from "./factory/ship.js";
@@ -57,6 +57,7 @@ function startGame() {
   renderBoard(computer, player, startGame);
 }
 
+displayWelcome();
 startGame();
 // CREATION ALGORITHM
 // Create 10 ships

@@ -118,4 +118,11 @@ function displayReset(winner, onReset) {
   dialog.showModal();
 }
 
-export { renderBoard };
+function displayWelcome() {
+  const welcomeDialog = document.createElement("dialog");
+  welcomeDialog.classList.add("welcome-dialog");
+  container.appendChild(welcomeDialog);
+  welcomeDialog.showModal();
+}
+
+export { renderBoard, displayWelcome };

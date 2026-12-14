@@ -20,3 +20,10 @@
   height: 70vh;
   background-color: rgb(36, 36, 199);
 }
+
+.welcome-dialog {
+  width: 40%;
+  height: 30vh;
+  background-color: yellow;
+  margin: auto;
+}
