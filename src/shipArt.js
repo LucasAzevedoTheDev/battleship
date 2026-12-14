@@ -41,4 +41,18 @@ function createShipArt(length, direction = "right", isSunk = false) {
   return svg;
 }
 
-export { createShipArt };
+// The part of the wreck that lies on one square, counted from the stern
+function createWreckPiece(length, direction, index) {
+  const pointsBack = direction === "up" || direction === "left";
+  const offset = (pointsBack ? length - 1 - index : index) * SQUARE;
+  const isVertical = direction === "up" || direction === "down";
+
+  const svg = createShipArt(length, direction, true);
+  svg.setAttribute(
+    "viewBox",
+    `${isVertical ? 0 : offset} ${isVertical ? offset : 0} ${SQUARE} ${SQUARE}`,
+  );
+  return svg;
+}
+
+export { createShipArt, createWreckPiece };

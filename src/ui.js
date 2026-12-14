@@ -7,7 +7,7 @@ import {
   isValidPlacement,
   playRound,
 } from "./game.js";
-import { createShipArt } from "./shipArt.js";
+import { createShipArt, createWreckPiece } from "./shipArt.js";
 
 const BOARD_SIZE = 10;
 
@@ -153,10 +153,11 @@ function renderBoard(player, human, onReset) {
   board.appendChild(shipLayer);
 
   for (const { ship, row, column, direction } of placements) {
-    // Enemy ships only surface once they are sunk
     if (!isComputer || ship.sunk) {
       const type = ship.sunk ? "sunk" : "ship";
       drawShip(board, ship.length, row, column, direction, type);
+    } else {
+      drawWreckPieces(board, ship.length, row, column, direction, hits);
     }
   }
 
@@ -171,9 +172,8 @@ function renderBoard(player, human, onReset) {
       const isHit = hasSquare(hits, r, c);
       const isMiss = hasSquare(misses, r, c);
 
-      if (isHit) cell.appendChild(createMark("hit"));
-      if (isMiss) cell.appendChild(createMark("miss"));
-
+      if (isHit) cell.classList.add("hit");
+      if (isMiss) cell.classList.add("miss");
       if (hasSquare(lastAttack, r, c)) cell.classList.add("last-attack");
 
       if (isClickable) {
@@ -251,8 +251,25 @@ function findCell(board, row, col) {
 // Ships lie on a layer over the squares, positioned in tenths of the board
 function drawShip(board, length, row, col, direction, type) {
   const cells = getShipCells(row, col, length, direction ?? "right");
-  const rows = cells.map(([r]) => r);
-  const cols = cells.map(([, c]) => c);
+  addToShipLayer(
+    board,
+    createShipArt(length, direction, type === "sunk"),
+    type,
+    cells.map(([r]) => r),
+    cells.map(([, c]) => c),
+  );
+}
+
+// A hit on an enemy ship only gives away the square that was hit
+function drawWreckPieces(board, length, row, col, direction = "right", hits) {
+  getShipCells(row, col, length, direction).forEach(([r, c], index) => {
+    if (!hasSquare(hits, r, c)) return;
+    const piece = createWreckPiece(length, direction, index);
+    addToShipLayer(board, piece, "wreck-piece", [r], [c]);
+  });
+}
+
+function addToShipLayer(board, art, type, rows, cols) {
   const percent = (squares) => `${(squares / BOARD_SIZE) * 100}%`;
 
   const ship = document.createElement("span");
@@ -261,28 +278,9 @@ function drawShip(board, length, row, col, direction, type) {
   ship.style.left = percent(Math.min(...cols));
   ship.style.height = percent(new Set(rows).size);
   ship.style.width = percent(new Set(cols).size);
-  ship.appendChild(createShipArt(length, direction, type === "sunk"));
+  ship.appendChild(art);
 
   board.querySelector(".ship-layer").appendChild(ship);
-}
-
-function createMark(type) {
-  const namespace = "http://www.w3.org/2000/svg";
-  const mark = document.createElementNS(namespace, "svg");
-  mark.setAttribute("viewBox", "0 0 40 40");
-  mark.setAttribute("aria-hidden", "true");
-  mark.classList.add("mark", type);
-
-  const strokes =
-    type === "hit" ? ["M8 9 L31 32", "M32 8 L9 31"] : ["M20 20h0"];
-
-  for (const d of strokes) {
-    const path = document.createElementNS(namespace, "path");
-    path.setAttribute("d", d);
-    mark.appendChild(path);
-  }
-
-  return mark;
 }
 
 function handleAttack(computer, human, row, col, onReset) {
@@ -413,10 +411,10 @@ function displayPlacement(player, ships) {
   setPhase("placing");
   renderBoard(player);
 
-  shipsContainer.setAttribute("role", "group");
-  shipsContainer.setAttribute("aria-label", "Ships to place");
   shipsContainer = document.createElement("div");
   shipsContainer.classList.add("ships-container");
+  shipsContainer.setAttribute("role", "group");
+  shipsContainer.setAttribute("aria-label", "Ships to place");
 
   for (const ship of sortLargestFirst(ships)) {
     shipsContainer.appendChild(createShipButton(ship));
@@ -591,9 +589,9 @@ function handlePlacementClick(player, row, col) {
 
   if (lastPointerType === "touch" && selectedShip.length > 1) {
     showPreview(player, row, col);
-    setStatus("Rotate the ship or confirm.");
     confirmButton.hidden = false;
     confirmButton.disabled = !canPlaceSelectedShip(player, row, col);
+    setStatus("Rotate the ship or confirm.");
     return;
   }
 
