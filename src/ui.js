@@ -122,6 +122,22 @@ function displayWelcome(ships) {
   const welcomeDialog = document.createElement("dialog");
   welcomeDialog.classList.add("welcome-dialog");
   container.appendChild(welcomeDialog);
+
+  const shipsContainer = document.createElement("div");
+  shipsContainer.classList.add("ships-container");
+  welcomeDialog.appendChild(shipsContainer);
+
+  ships.forEach((ship, index) => {
+    console.log(ship);
+    let length = ship.length;
+    let currentShip = index;
+
+    const shipDisplay = document.createElement("p");
+    shipDisplay.classList.add(`${currentShip}-ship-display`);
+    shipDisplay.textContent = length;
+    shipsContainer.appendChild(shipDisplay);
+  });
+
   welcomeDialog.showModal();
 }
 
