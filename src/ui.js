@@ -16,7 +16,7 @@ let selectedShip = null;
 let selectedShipEl = null;
 let previewOrigin = null;
 let direction = "right";
-let gameStarted = false;
+let gamePhase = "placing"; // "placing" | "playing" | "over"
 
 let welcomeDialog = null;
 let shipsContainer = null;
@@ -62,7 +62,7 @@ function renderBoard(player, human, onReset) {
 
       renderHits(player, cell);
 
-      if (player.type === "real" && !gameStarted) {
+      if (player.type === "real" && gamePhase === "placing") {
         cell.addEventListener("click", () => {
           handlePlacementClick(player, r, c);
         });
@@ -70,7 +70,7 @@ function renderBoard(player, human, onReset) {
 
       if (player.type === "computer") {
         cell.addEventListener("click", (event) => {
-          if (!gameStarted) return;
+          if (gamePhase !== "playing") return;
 
           const playerAttack = attackCell(event.target, player);
 
@@ -145,7 +145,7 @@ function displayReset(winner, onReset) {
 }
 
 function displayWelcome(player, ships) {
-  gameStarted = false;
+  gamePhase = "placing";
   resetSelection();
 
   if (welcomeDialog) welcomeDialog.remove();
@@ -209,7 +209,7 @@ function displayWelcome(player, ships) {
   startButton = document.createElement("button");
   startButton.textContent = "Start Game";
   startButton.addEventListener("click", () => {
-    gameStarted = true;
+    gamePhase = "playing";
     welcomeDialog.close();
     welcomeDialog.remove();
     welcomeDialog = null;
