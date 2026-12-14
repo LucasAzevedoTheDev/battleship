@@ -17,4 +17,28 @@ function computerAttack(player) {
   return [row, col];
 }
 
-export { attackCell, computerAttack };
+function getShipCells(row, col, length, direction) {
+  const cells = [];
+
+  for (let i = 0; i < length; i++) {
+    if (direction === "right") cells.push([row, col + i]);
+    else if (direction === "left") cells.push([row, col - i]);
+    else if (direction === "up") cells.push([row - i, col]);
+    else if (direction === "down") cells.push([row + i, col]);
+  }
+
+  return cells;
+}
+
+function isValidPlacement(gameboard, cells) {
+  return cells.every(
+    ([r, c]) =>
+      r >= 0 &&
+      r < gameboard.rows &&
+      c >= 0 &&
+      c < gameboard.cols &&
+      gameboard.grid[r][c] === null,
+  );
+}
+
+export { attackCell, computerAttack, getShipCells, isValidPlacement };
