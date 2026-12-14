@@ -1,5 +1,6 @@
 import "./styles.css";
 import {
+  DIRECTIONS,
   attackCell,
   computerAttack,
   getShipCells,
@@ -10,8 +11,6 @@ const body = document.querySelector("body");
 const container = document.createElement("div");
 container.classList.add("container");
 body.appendChild(container);
-
-const DIRECTIONS = ["right", "down", "left", "up"];
 
 let selectedShip = null;
 let selectedShipEl = null;

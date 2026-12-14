@@ -1,3 +1,5 @@
+const DIRECTIONS = ["right", "down", "left", "up"];
+
 function attackCell(cell, player) {
   const row = Number(cell.dataset.row);
   const col = Number(cell.dataset.col);
@@ -41,4 +43,10 @@ function isValidPlacement(gameboard, cells) {
   );
 }
 
-export { attackCell, computerAttack, getShipCells, isValidPlacement };
+export {
+  DIRECTIONS,
+  attackCell,
+  computerAttack,
+  getShipCells,
+  isValidPlacement,
+};
