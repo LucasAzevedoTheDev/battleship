@@ -6,6 +6,7 @@ import { Ship } from "./factory/ship.js";
 
 function startGame() {
   const player = new Player("real");
+  const playerShips = [];
 
   const ship1 = new Ship(1);
   const ship2 = new Ship(1);
@@ -17,6 +18,17 @@ function startGame() {
   const ship8 = new Ship(3);
   const ship9 = new Ship(3);
   const ship10 = new Ship(4);
+
+  playerShips.push(ship1);
+  playerShips.push(ship2);
+  playerShips.push(ship3);
+  playerShips.push(ship4);
+  playerShips.push(ship5);
+  playerShips.push(ship6);
+  playerShips.push(ship7);
+  playerShips.push(ship8);
+  playerShips.push(ship9);
+  playerShips.push(ship10);
 
   player.gameboard.placeShip(ship1, 0, 0);
   player.gameboard.placeShip(ship2, 1, 8);
@@ -55,10 +67,13 @@ function startGame() {
 
   renderBoard(player);
   renderBoard(computer, player, startGame);
+  return playerShips;
 }
 
-displayWelcome();
-startGame();
+const ships = startGame();
+console.log(ships);
+displayWelcome(ships);
+// startGame();
 // CREATION ALGORITHM
 // Create 10 ships
 // 2 ship length 1

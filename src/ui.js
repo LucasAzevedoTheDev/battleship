@@ -118,7 +118,7 @@ function displayReset(winner, onReset) {
   dialog.showModal();
 }
 
-function displayWelcome() {
+function displayWelcome(ships) {
   const welcomeDialog = document.createElement("dialog");
   welcomeDialog.classList.add("welcome-dialog");
   container.appendChild(welcomeDialog);
