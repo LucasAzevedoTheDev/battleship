@@ -129,6 +129,7 @@ function displayReset(winner, onReset) {
 
   resetButton.addEventListener("click", () => {
     dialog.close();
+    dialog.remove();
     onReset();
   });
 
