@@ -1,6 +1,12 @@
-import { getShipCells, isValidPlacement, placeShipsRandomly } from "./game.js";
+import {
+  getShipCells,
+  isValidPlacement,
+  placeShipsRandomly,
+  playRound,
+} from "./game.js";
 import { Gameboard } from "./factory/gameboard.js";
 import { Ship } from "./factory/ship.js";
+import { Player } from "./factory/player.js";
 
 describe("getShipCells", () => {
   test("(RIGHT) returns cells to the right", () => {
@@ -72,5 +78,52 @@ describe("placeShipsRandomly", () => {
       const occupied = game.grid.flat().filter((cell) => cell !== null);
       expect(occupied).toHaveLength(totalCells);
     }
+  });
+});
+
+describe("playRound", () => {
+  function setup() {
+    const human = new Player("real");
+    const computer = new Player("computer");
+    human.gameboard.placeShip(new Ship(1), 0, 0);
+    computer.gameboard.placeShip(new Ship(1), 5, 5);
+    return { human, computer };
+  }
+
+  test("a normal attack gets exactly one counterattack", () => {
+    const { human, computer } = setup();
+    const result = playRound(human, computer, 0, 0);
+    expect(result).toEqual({ repeated: false, winner: null });
+    expect(human.gameboard.attacks).toHaveLength(1);
+  });
+
+  test("a repeated attack gets no counterattack", () => {
+    const { human, computer } = setup();
+    playRound(human, computer, 0, 0);
+    const result = playRound(human, computer, 0, 0);
+    expect(result.repeated).toBe(true);
+    expect(human.gameboard.attacks).toHaveLength(1);
+  });
+
+  test("the winning attack gets no counterattack", () => {
+    const { human, computer } = setup();
+    const result = playRound(human, computer, 5, 5);
+    expect(result.winner).toBe("human");
+    expect(human.gameboard.attacks).toHaveLength(0);
+  });
+
+  test("the computer wins when it sinks the last player ship", () => {
+    const human = new Player("real");
+    const computer = new Player("computer");
+    human.gameboard.placeShip(new Ship(1), 0, 0);
+    computer.gameboard.placeShip(new Ship(1), 5, 5);
+    // fill every other cell as already attacked so the computer must hit 0,0
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        if (r !== 0 || c !== 0) human.gameboard.attacks.push([r, c]);
+      }
+    }
+    const result = playRound(human, computer, 9, 9);
+    expect(result.winner).toBe("computer");
   });
 });

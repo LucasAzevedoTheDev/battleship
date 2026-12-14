@@ -62,6 +62,24 @@ function placeShipsRandomly(gameboard, ships) {
   }
 }
 
+function playRound(human, computer, row, col) {
+  const playerAttack = computer.gameboard.receiveAttack(row, col);
+
+  if (playerAttack === null) return { repeated: true, winner: null };
+
+  if (computer.gameboard.isAllSunk())
+    return { repeated: false, winner: "human" };
+
+  const [counterRow, counterCol] = computerAttack(human);
+  human.gameboard.receiveAttack(counterRow, counterCol);
+
+  if (human.gameboard.isAllSunk()) {
+    return { repeated: false, winner: "computer" };
+  }
+
+  return { repeated: false, winner: null };
+}
+
 export {
   DIRECTIONS,
   attackCell,
@@ -69,4 +87,5 @@ export {
   getShipCells,
   isValidPlacement,
   placeShipsRandomly,
+  playRound,
 };
