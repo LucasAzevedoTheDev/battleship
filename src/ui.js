@@ -54,7 +54,7 @@ const enemyFleet = document.createElement("ul");
 enemyFleet.classList.add("enemy-fleet");
 enemyFleet.setAttribute("aria-label", "Enemy fleet");
 
-computerSection.append(enemyCount, enemyFleet);
+computerSection.append(enemyCount);
 
 const fleetTray = document.createElement("section");
 fleetTray.classList.add("fleet-tray");
@@ -64,6 +64,7 @@ container.append(
   status,
   createBoardSection("Your waters", "player-section", playerContainer),
   computerSection,
+  enemyFleet,
   fleetTray,
 );
 
@@ -129,8 +130,14 @@ function setPhase(phase) {
   container.dataset.phase = phase;
 }
 
-function setStatus(message) {
-  status.textContent = message;
+// A result ("miss", "hit" or "sunk") makes the message flash in its color
+function setStatus(message, result) {
+  const text = document.createElement("span");
+  text.textContent = message;
+  if (result) text.classList.add("flash", result);
+
+  // A new element each time, so the animation starts over
+  status.replaceChildren(text);
 }
 
 function renderBoard(player, human, onReset) {
@@ -303,8 +310,11 @@ function handleAttack(computer, human, row, col, onReset) {
     return displayReset(winner, onReset);
   }
 
+  const ship = computer.gameboard.findShip(row, col);
+  const result = !ship ? "miss" : ship.sunk ? "sunk" : "hit";
   setStatus(
     `You ${describeLastAttack(computer)}. The enemy ${describeLastAttack(human)}.`,
+    result,
   );
 }
 
@@ -407,6 +417,32 @@ function displayWelcome(ships) {
   dialog.showModal();
 }
 
+function displayStart() {
+  const dialog = document.createElement("dialog");
+  dialog.classList.add("dialog");
+  dialog.setAttribute("aria-labelledby", "start-title");
+
+  const heading = document.createElement("h2");
+  heading.id = "start-title";
+  heading.textContent = "Fleet ready";
+
+  const phrase = document.createElement("p");
+  phrase.textContent = "All your ships are in position.";
+
+  dialog.append(
+    heading,
+    phrase,
+    createButton("Start game", "primary-button", () => {
+      dialog.close();
+      startButton.click();
+    }),
+  );
+  dialog.addEventListener("close", () => dialog.remove());
+
+  container.appendChild(dialog);
+  dialog.showModal();
+}
+
 function displayPlacement(player, ships) {
   setPhase("placing");
   renderBoard(player);
@@ -436,7 +472,7 @@ function displayPlacement(player, ships) {
     placeSelectedShip(player, row, col);
   });
 
-  // Only shows up once the whole fleet is on the board
+  // Stays beside the board in case the start dialog is closed with Esc
   startButton = createButton("Start game", "primary-button", () => {
     setPhase("playing");
     renderBoard(player);
@@ -515,7 +551,7 @@ function selectNextShip(fleetSize) {
     selectedShipEl = null;
     rotateButton.hidden = true;
     setStatus("All ships are in position.");
-    return startButton.focus();
+    return displayStart();
   }
 
   const button = shipsContainer.firstElementChild;

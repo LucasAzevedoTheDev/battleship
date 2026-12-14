@@ -65,46 +65,53 @@ h2 {
   font-size: 2.25rem;
 }
 
-/* Layout: one large board, with the message and the rest beside it */
+/* Layout: the message over one large centered board, the rest beside it */
 .container {
-  /* Keeps the large board inside the window on short screens */
+  /* Keeps the large board inside the window, with room for the side column */
   --title-size: clamp(4rem, min(20vw, 13dvh), 8rem);
-  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 9rem, 46rem);
+  --around-board: 9.75rem;
+  --board-size: min(
+    clamp(18rem, 100dvh - var(--title-size) * 1.1 - var(--around-board), 48rem),
+    100vw - 40rem
+  );
 
+  overflow-x: clip; /* Animations can reach past the edge for a moment */
   width: 100%;
-  max-width: 78rem;
+  max-width: 96rem;
   margin: 0 auto;
   padding: 1.25rem 1.5rem 0.75rem;
   display: grid;
-  grid-template-columns: minmax(0, var(--board-size)) minmax(0, 22rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--board-size)) minmax(
+      0,
+      1fr
+    );
   grid-template-rows: auto auto 1fr;
-  justify-content: center;
-  gap: 1.5rem 4rem;
+  gap: 1rem 2rem;
 }
 
 .container[data-phase="placing"] {
   grid-template-areas:
-    "title title"
-    "player status"
-    "player tray";
+    "title title title"
+    "status status status"
+    ". player tray";
 }
 
 .container:not([data-phase="placing"]) {
-  /* Leaves room for the enemy fleet under the board */
-  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 13.5rem, 46rem);
+  /* Leaves room for the headings over the boards */
+  --around-board: 12.75rem;
 
   grid-template-areas:
-    "title title"
-    "computer status"
-    "computer player";
+    "title title title"
+    "status status status"
+    "fleet computer player";
 }
 
 .container[data-phase="over"] {
   grid-template-areas:
-    "title title"
-    "computer status"
-    "computer restart"
-    "computer player";
+    "title title title"
+    "status status status"
+    "fleet computer restart"
+    "fleet computer player";
   grid-template-rows: auto auto auto 1fr;
 }
 
@@ -114,16 +121,62 @@ h2 {
 }
 
 .container[data-phase="placing"] .computer-section,
+.container[data-phase="placing"] .enemy-fleet,
 .container:not([data-phase="placing"]) .fleet-tray {
   display: none;
 }
 
 .status {
   grid-area: status;
-  min-height: 3.6em;
+  min-height: 1.2em;
   font-size: 2.25rem;
+  text-align: center;
   line-height: 1.2;
   text-wrap: balance;
+}
+
+.status span {
+  display: inline-block;
+  padding: 0 0.75rem;
+}
+
+/* Holds the color long enough to be read, then goes back to plain text */
+.status .flash {
+  --flash: #1f6ba3;
+  --flash-text: #fff;
+
+  animation: flash 1.6s;
+}
+
+.status .hit {
+  --flash: var(--sail-red);
+}
+
+.status .sunk {
+  --flash: var(--gold);
+  --flash-text: var(--ink);
+}
+
+@keyframes flash {
+  0%,
+  85% {
+    background-color: var(--flash);
+    color: var(--flash-text);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status .flash {
+    animation:
+      flash 1.6s,
+      stamp 0.25s steps(4);
+  }
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(1.25);
+  }
 }
 
 /* Boards */
@@ -141,9 +194,48 @@ h2 {
   grid-area: computer;
 }
 
+@media (min-width: 64.0625rem) {
+  /* Balances the row labels, so the board itself sits in the center */
+  .container[data-phase="placing"] .player-section,
+  .computer-section {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem;
+  }
+
+  .fleet-tray {
+    max-width: 22rem;
+  }
+
+  .container:not([data-phase="placing"]) .player-section {
+    max-width: 19rem;
+  }
+
+  /* Both lists start level with the board instead of its labels */
+  .fleet-tray {
+    margin-top: 1.5rem;
+  }
+
+  .enemy-fleet {
+    --ship-height: 1.5rem;
+
+    max-width: 16rem;
+    margin-top: 4.75rem;
+    justify-self: end;
+  }
+}
+
 .board-section h2 {
   grid-area: 1 / 2;
   margin-bottom: 0.75rem;
+}
+
+/* With a single board on screen the heading only helps screen readers */
+.container[data-phase="placing"] .player-section h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .column-labels,
@@ -298,16 +390,14 @@ button.grid-cell:hover {
 }
 
 .enemy-fleet {
-  --ship-height: 1.125rem;
-
-  grid-column: 2;
-  margin-top: 0.75rem;
+  grid-area: fleet;
+  align-self: start;
+  padding: 0.25rem;
   border: 1rem solid transparent;
   border-image: var(--parchment);
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 0.375rem;
+  gap: 0.75rem;
   list-style: none;
 }
 
@@ -416,6 +506,7 @@ button.grid-cell:hover {
 .dialog {
   margin: auto;
   padding: 2rem;
+  text-align: center;
   max-width: 24rem;
   background: none;
   color: var(--ink);
@@ -435,13 +526,13 @@ button.grid-cell:hover {
 }
 
 .dialog p {
-  margin: 0.5rem 0 1.5rem;
+  margin: 0.75rem 0 2rem;
+  font-size: 1.5rem;
 }
 
 .welcome-dialog {
   max-width: min(42rem, 100% - 2rem);
   padding: 1.5rem;
-  text-align: center;
 }
 
 .welcome-dialog h2 {
@@ -451,11 +542,10 @@ button.grid-cell:hover {
 .welcome-dialog p {
   max-width: 28rem;
   margin: 1rem auto 2rem;
-  font-size: 1.5rem;
   text-wrap: balance;
 }
 
-.welcome-dialog .primary-button {
+.dialog .primary-button {
   padding-inline: 2rem;
   font-size: 1.875rem;
 }
@@ -488,11 +578,11 @@ button.grid-cell:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-dialog {
+  .dialog {
     animation: surface 0.35s ease-out both;
   }
 
-  .welcome-dialog::backdrop {
+  .dialog::backdrop {
     animation: fade 0.35s ease-out both;
   }
 
@@ -522,10 +612,11 @@ button.grid-cell:hover {
   }
 }
 
-@media (max-width: 50rem) {
+@media (max-width: 64rem) {
   .container {
     padding: 1.25rem 1rem;
     grid-template-columns: minmax(0, 38rem);
+    justify-content: center;
     grid-template-rows: none;
   }
 
@@ -534,11 +625,11 @@ button.grid-cell:hover {
   }
 
   .container:not([data-phase="placing"]) {
-    grid-template-areas: "title" "status" "computer" "player";
+    grid-template-areas: "title" "status" "computer" "fleet" "player";
   }
 
   .container[data-phase="over"] {
-    grid-template-areas: "title" "status" "restart" "computer" "player";
+    grid-template-areas: "title" "status" "restart" "computer" "fleet" "player";
     grid-template-rows: none;
   }
 
@@ -560,6 +651,6 @@ button.grid-cell:hover {
   }
 
   .enemy-fleet {
-    justify-content: flex-start;
+    --ship-height: 1.125rem;
   }
 }
