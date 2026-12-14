@@ -1,4 +1,5 @@
 import {
+  formatSquare,
   getShipCells,
   isValidPlacement,
   placeShipsRandomly,
@@ -7,6 +8,14 @@ import {
 import { Gameboard } from "./factory/gameboard.js";
 import { Ship } from "./factory/ship.js";
 import { Player } from "./factory/player.js";
+
+describe("formatSquare", () => {
+  test("turns row and column into a chart square", () => {
+    expect(formatSquare(0, 0)).toBe("A1");
+    expect(formatSquare(6, 4)).toBe("E7");
+    expect(formatSquare(9, 9)).toBe("J10");
+  });
+});
 
 describe("getShipCells", () => {
   test("(RIGHT) returns cells to the right", () => {

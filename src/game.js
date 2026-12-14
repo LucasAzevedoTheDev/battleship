@@ -12,6 +12,10 @@ function computerAttack(player) {
   return [row, col];
 }
 
+function formatSquare(row, col) {
+  return `${String.fromCharCode(65 + col)}${row + 1}`;
+}
+
 function getShipCells(row, col, length, direction) {
   const cells = [];
 
@@ -76,6 +80,7 @@ function playRound(human, computer, row, col) {
 export {
   DIRECTIONS,
   computerAttack,
+  formatSquare,
   getShipCells,
   isValidPlacement,
   placeShipsRandomly,
