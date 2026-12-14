@@ -1,5 +1,6 @@
 import {
   formatSquare,
+  getDirectionTowards,
   getShipCells,
   isValidPlacement,
   placeShipsRandomly,
@@ -14,6 +15,22 @@ describe("formatSquare", () => {
     expect(formatSquare(0, 0)).toBe("A1");
     expect(formatSquare(6, 4)).toBe("E7");
     expect(formatSquare(9, 9)).toBe("J10");
+  });
+});
+
+describe("getDirectionTowards", () => {
+  test("follows straight lines", () => {
+    expect(getDirectionTowards(5, 5, 5, 8)).toBe("right");
+    expect(getDirectionTowards(5, 5, 5, 2)).toBe("left");
+    expect(getDirectionTowards(5, 5, 2, 5)).toBe("up");
+    expect(getDirectionTowards(5, 5, 8, 5)).toBe("down");
+  });
+  test("uses the axis with the larger distance", () => {
+    expect(getDirectionTowards(5, 5, 6, 8)).toBe("right");
+    expect(getDirectionTowards(5, 5, 1, 4)).toBe("up");
+  });
+  test("has no direction on the same square", () => {
+    expect(getDirectionTowards(5, 5, 5, 5)).toBe(null);
   });
 });
 

@@ -29,6 +29,20 @@ function getShipCells(row, col, length, direction) {
   return cells;
 }
 
+// Direction from one square to another, along the axis with the larger distance
+function getDirectionTowards(fromRow, fromCol, toRow, toCol) {
+  const rowDistance = toRow - fromRow;
+  const colDistance = toCol - fromCol;
+
+  if (rowDistance === 0 && colDistance === 0) return null;
+
+  if (Math.abs(colDistance) >= Math.abs(rowDistance)) {
+    return colDistance > 0 ? "right" : "left";
+  }
+
+  return rowDistance > 0 ? "down" : "up";
+}
+
 function isValidPlacement(gameboard, cells) {
   return cells.every(
     ([r, c]) =>
@@ -81,6 +95,7 @@ export {
   DIRECTIONS,
   computerAttack,
   formatSquare,
+  getDirectionTowards,
   getShipCells,
   isValidPlacement,
   placeShipsRandomly,
