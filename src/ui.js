@@ -1,15 +1,13 @@
 import "./styles.css";
 import {
   DIRECTIONS,
+  formatSquare,
   getShipCells,
   isValidPlacement,
   playRound,
 } from "./game.js";
 
-const body = document.querySelector("body");
-const container = document.createElement("div");
-container.classList.add("container");
-body.appendChild(container);
+const BOARD_SIZE = 10;
 
 let selectedShip = null;
 let selectedShipEl = null;
@@ -17,97 +15,204 @@ let previewOrigin = null;
 let direction = "right";
 let gamePhase = "placing"; // "placing" | "playing" | "over"
 
-let welcomeDialog = null;
 let shipsContainer = null;
 let rotateButton = null;
 let confirmButton = null;
 let startButton = null;
 
-const playerContainer = document.createElement("div");
-playerContainer.classList.add("player-container");
-container.appendChild(playerContainer);
+// The phase is mirrored to data-phase so the CSS can lay out each screen
+const container = document.createElement("main");
+container.classList.add("container");
+container.dataset.phase = gamePhase;
+document.body.appendChild(container);
 
-const computerContainer = document.createElement("div");
-computerContainer.classList.add("computer-container");
-container.appendChild(computerContainer);
+const title = document.createElement("h1");
+title.textContent = "Battleship";
+
+const status = document.createElement("p");
+status.classList.add("status");
+status.setAttribute("role", "status");
+
+const playerContainer = createBoard();
+const computerContainer = createBoard();
+
+const fleetTray = document.createElement("section");
+fleetTray.classList.add("fleet-tray");
+
+container.append(
+  title,
+  status,
+  createBoardSection("Your waters", "player-section", playerContainer),
+  createBoardSection("Enemy waters", "computer-section", computerContainer),
+  fleetTray,
+);
+
+function createBoard() {
+  const board = document.createElement("div");
+  board.classList.add("board");
+  return board;
+}
+
+function createBoardSection(name, className, board) {
+  const section = document.createElement("section");
+  section.classList.add("board-section", className);
+
+  const heading = document.createElement("h2");
+  heading.textContent = name;
+
+  const columns = document.createElement("div");
+  columns.classList.add("column-labels");
+  columns.setAttribute("aria-hidden", "true");
+
+  const rows = document.createElement("div");
+  rows.classList.add("row-labels");
+  rows.setAttribute("aria-hidden", "true");
+
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    const column = document.createElement("span");
+    column.textContent = String.fromCharCode(65 + i);
+    columns.appendChild(column);
+
+    const row = document.createElement("span");
+    row.textContent = i + 1;
+    rows.appendChild(row);
+  }
+
+  section.append(heading, columns, rows, board);
+  return section;
+}
+
+function setPhase(phase) {
+  gamePhase = phase;
+  container.dataset.phase = phase;
+}
+
+function setStatus(message) {
+  status.textContent = message;
+}
 
 function renderBoard(player, human, onReset) {
-  let board;
+  const isComputer = player.type === "computer";
+  const board = isComputer ? computerContainer : playerContainer;
+  const { rows, cols, grid, hits, misses } = player.gameboard;
+  const isClickable = isComputer || gamePhase === "placing";
 
-  if (player.type === "real") {
-    board = playerContainer;
-  } else if (player.type === "computer") {
-    board = computerContainer;
-  }
+  // Cells are rebuilt on every render, so keyboard focus has to be restored
+  const focused = board.contains(document.activeElement)
+    ? { ...document.activeElement.dataset }
+    : null;
 
   board.innerHTML = "";
 
-  board.style.display = "grid";
-  board.style.gridTemplateRows = `repeat(${player.gameboard.rows}, 1fr)`;
-  board.style.gridTemplateColumns = `repeat(${player.gameboard.cols}, 1fr)`;
-  board.style.gap = "2px";
-
-  for (let r = 0; r < player.gameboard.rows; r++) {
-    for (let c = 0; c < player.gameboard.cols; c++) {
-      const cell = document.createElement("div");
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = document.createElement(isClickable ? "button" : "div");
       cell.className = "grid-cell";
       cell.dataset.row = r;
       cell.dataset.col = c;
-      cell.style.border = "1px solid #ccc";
 
-      if (player.type === "real" && player.gameboard.grid[r][c] !== null) {
-        cell.style.backgroundColor = "red";
+      const ship = grid[r][c];
+      const isHit = hasSquare(hits, r, c);
+      const isMiss = hasSquare(misses, r, c);
+
+      if (!isComputer && ship !== null) {
+        cell.classList.add("ship");
+        joinShipCell(cell, (row, col) => grid[row]?.[col] === ship);
       }
 
-      renderHits(player, cell);
+      if (isHit) cell.appendChild(createMark("hit"));
+      if (isMiss) cell.appendChild(createMark("miss"));
 
-      if (player.type === "real" && gamePhase === "placing") {
+      if (isClickable) {
+        const result = isHit ? ", hit" : isMiss ? ", miss" : "";
+        const occupied = !isComputer && ship !== null ? ", your ship" : "";
+        cell.type = "button";
+        cell.setAttribute(
+          "aria-label",
+          `${formatSquare(r, c)}${result}${occupied}`,
+        );
         cell.addEventListener("click", () => {
-          handlePlacementClick(player, r, c);
-        });
-      }
-
-      if (player.type === "computer") {
-        cell.addEventListener("click", () => {
-          if (gamePhase !== "playing") return;
-
-          const { repeated, winner } = playRound(human, player, r, c);
-
-          if (repeated) {
-            return alert(
-              "Position already attacked, please choose another one!",
-            );
-          }
-
-          renderBoard(player, human, onReset);
-          renderBoard(human);
-
-          if (winner) {
-            gamePhase = "over";
-            displayReset(winner, onReset);
-          }
+          if (isComputer) handleAttack(player, human, r, c, onReset);
+          else handlePlacementClick(player, r, c);
         });
       }
 
       board.appendChild(cell);
     }
   }
+
+  if (focused) findCell(board, focused.row, focused.col)?.focus();
 }
 
-function renderHits(player, cell) {
-  const hits = player.gameboard.hits;
-  const misses = player.gameboard.misses;
+function hasSquare(squares, row, col) {
+  return squares.some(([r, c]) => r === row && c === col);
+}
 
-  for (const [row, col] of hits) {
-    if (row === Number(cell.dataset.row) && col === Number(cell.dataset.col)) {
-      cell.style.backgroundColor = player.type === "real" ? "orange" : "green";
-    }
+function findCell(board, row, col) {
+  return board.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+}
+
+// Marks the sides where the ship continues, so its cells read as one hull
+function joinShipCell(cell, isSameShip) {
+  const row = Number(cell.dataset.row);
+  const col = Number(cell.dataset.col);
+
+  cell.classList.toggle("join-up", isSameShip(row - 1, col));
+  cell.classList.toggle("join-right", isSameShip(row, col + 1));
+  cell.classList.toggle("join-down", isSameShip(row + 1, col));
+  cell.classList.toggle("join-left", isSameShip(row, col - 1));
+}
+
+function createMark(type) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const mark = document.createElementNS(namespace, "svg");
+  mark.setAttribute("viewBox", "0 0 40 40");
+  mark.setAttribute("aria-hidden", "true");
+  mark.classList.add("mark", type);
+
+  const strokes =
+    type === "hit" ? ["M8 9 L31 32", "M32 8 L9 31"] : ["M20 20h0"];
+
+  for (const d of strokes) {
+    const path = document.createElementNS(namespace, "path");
+    path.setAttribute("d", d);
+    mark.appendChild(path);
   }
-  for (const [row, col] of misses) {
-    if (row === Number(cell.dataset.row) && col === Number(cell.dataset.col)) {
-      cell.style.backgroundColor = "black";
-    }
+
+  return mark;
+}
+
+function handleAttack(computer, human, row, col, onReset) {
+  if (gamePhase !== "playing") return;
+
+  const { repeated, winner } = playRound(human, computer, row, col);
+  const square = formatSquare(row, col);
+
+  if (repeated) {
+    return setStatus(`You already attacked ${square}. Choose another square.`);
   }
+
+  if (winner) setPhase("over");
+
+  renderBoard(computer, human, onReset);
+  if (winner !== "human") renderBoard(human);
+
+  if (winner) {
+    setStatus(winner === "human" ? "You won." : "You lost.");
+    return displayReset(winner, onReset);
+  }
+
+  setStatus(
+    `You ${describeLastAttack(computer)}. The enemy ${describeLastAttack(human)}.`,
+  );
+}
+
+function describeLastAttack(target) {
+  const { attacks, hits } = target.gameboard;
+  const [row, col] = attacks[attacks.length - 1];
+  const verb = hasSquare(hits, row, col) ? "hit" : "missed at";
+
+  return `${verb} ${formatSquare(row, col)}`;
 }
 
 function displayReset(winner, onReset) {
@@ -124,7 +229,7 @@ function displayReset(winner, onReset) {
   }
 
   const resetButton = document.createElement("button");
-  resetButton.classList.add("reset-button");
+  resetButton.classList.add("primary-button");
   resetButton.textContent = "Reset Game";
 
   resetButton.addEventListener("click", () => {
@@ -133,107 +238,98 @@ function displayReset(winner, onReset) {
     onReset();
   });
 
-  dialog.appendChild(resultPhrase);
-  dialog.appendChild(resetButton);
+  dialog.append(resultPhrase, resetButton);
   dialog.showModal();
 }
 
-function displayWelcome(player, ships) {
-  gamePhase = "placing";
-  resetSelection();
+function displayPlacement(player, ships) {
+  setPhase("placing");
+  renderBoard(player);
+  setStatus("Choose a ship to place.");
 
-  if (welcomeDialog) welcomeDialog.remove();
-
-  welcomeDialog = document.createElement("dialog");
-  welcomeDialog.classList.add("welcome-dialog");
-  container.appendChild(welcomeDialog);
+  const heading = document.createElement("h2");
+  heading.textContent = "Ships to place";
 
   shipsContainer = document.createElement("div");
   shipsContainer.classList.add("ships-container");
-  welcomeDialog.appendChild(shipsContainer);
 
-  ships.forEach((ship, index) => {
-    const shipDisplay = document.createElement("p");
-    shipDisplay.classList.add("ship-display", `${index}-ship-display`);
-    shipDisplay.textContent = ship.length;
-    shipsContainer.appendChild(shipDisplay);
+  for (const ship of ships) {
+    shipsContainer.appendChild(createShipButton(player, ship));
+  }
 
-    shipDisplay.addEventListener("click", () => {
-      if (selectedShipEl) selectedShipEl.classList.remove("selected");
-      selectedShip = ship;
-      selectedShipEl = shipDisplay;
-      selectedShipEl.classList.add("selected");
-      previewOrigin = null;
-      direction = "right";
-      hidePreviewButtons();
-      renderBoard(player);
-    });
-  });
-
-  const buttons = document.createElement("div");
-  buttons.classList.add("welcome-buttons");
-  welcomeDialog.appendChild(buttons);
-
-  rotateButton = document.createElement("button");
-  rotateButton.textContent = "Rotate";
-  rotateButton.addEventListener("click", () => {
+  rotateButton = createButton("Rotate", "secondary-button", () => {
     const next = (DIRECTIONS.indexOf(direction) + 1) % DIRECTIONS.length;
     direction = DIRECTIONS[next];
     renderPreview(player);
   });
 
-  confirmButton = document.createElement("button");
-  confirmButton.textContent = "Confirm";
-  confirmButton.addEventListener("click", () => {
+  confirmButton = createButton("Confirm", "primary-button", () => {
     const { row, col } = previewOrigin;
-    const placed = player.gameboard.placeShip(
-      selectedShip,
-      row,
-      col,
-      direction,
-    );
-
-    if (placed === null) {
-      return alert("Invalid position, please choose another one!");
-    }
-
-    finishPlacement(player);
+    placeSelectedShip(player, row, col);
   });
 
-  startButton = document.createElement("button");
-  startButton.textContent = "Start Game";
-  startButton.addEventListener("click", () => {
-    gamePhase = "playing";
-    welcomeDialog.close();
-    welcomeDialog.remove();
-    welcomeDialog = null;
+  startButton = createButton("Start game", "primary-button", () => {
+    setPhase("playing");
     renderBoard(player);
+    setStatus("Choose a square to attack.");
   });
-
-  buttons.append(rotateButton, confirmButton, startButton);
-  hidePreviewButtons();
   startButton.hidden = true;
 
-  welcomeDialog.show();
+  const buttons = document.createElement("div");
+  buttons.classList.add("tray-buttons");
+  buttons.append(rotateButton, confirmButton, startButton);
+
+  fleetTray.replaceChildren(heading, shipsContainer, buttons);
+  resetSelection();
+}
+
+function createButton(text, className, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.classList.add(className);
+  button.textContent = text;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function createShipButton(player, ship) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.classList.add("ship-button");
+  button.setAttribute("aria-pressed", "false");
+  button.setAttribute(
+    "aria-label",
+    `Ship, ${ship.length} ${ship.length === 1 ? "square" : "squares"}`,
+  );
+
+  for (let i = 0; i < ship.length; i++) {
+    button.appendChild(document.createElement("span"));
+  }
+
+  button.addEventListener("click", () => {
+    resetSelection();
+    selectedShip = ship;
+    selectedShipEl = button;
+    button.setAttribute("aria-pressed", "true");
+    renderBoard(player);
+    setStatus("Choose a square for your ship.");
+  });
+
+  return button;
 }
 
 function handlePlacementClick(player, row, col) {
-  if (!selectedShip) return;
-
-  if (selectedShip.length === 1) {
-    const placed = player.gameboard.placeShip(selectedShip, row, col);
-
-    if (placed === null) {
-      return alert("Invalid position, please choose another one!");
-    }
-
-    return finishPlacement(player);
+  if (!selectedShip) {
+    const isFleetPlaced = shipsContainer.children.length === 0;
+    return setStatus(
+      isFleetPlaced ? "Your fleet is ready." : "Choose a ship first.",
+    );
   }
+
+  if (selectedShip.length === 1) return placeSelectedShip(player, row, col);
 
   previewOrigin = { row, col };
   renderPreview(player);
-  rotateButton.hidden = false;
-  confirmButton.hidden = false;
 }
 
 function renderPreview(player) {
@@ -241,39 +337,56 @@ function renderPreview(player) {
 
   const { row, col } = previewOrigin;
   const cells = getShipCells(row, col, selectedShip.length, direction);
-  const previewClass = isValidPlacement(player.gameboard, cells)
-    ? "preview"
-    : "preview-invalid";
+  const isValid = isValidPlacement(player.gameboard, cells);
 
   for (const [r, c] of cells) {
-    const cell = playerContainer.querySelector(
-      `[data-row="${r}"][data-col="${c}"]`,
+    const cell = findCell(playerContainer, r, c);
+    if (!cell) continue;
+
+    cell.classList.add(isValid ? "preview" : "preview-invalid");
+    joinShipCell(cell, (joinRow, joinCol) =>
+      hasSquare(cells, joinRow, joinCol),
     );
-    if (cell) cell.classList.add(previewClass);
   }
+
+  rotateButton.hidden = false;
+  confirmButton.hidden = false;
+  confirmButton.disabled = !isValid;
+
+  const square = formatSquare(row, col);
+  setStatus(
+    isValid
+      ? `Rotate or confirm your ship at ${square}.`
+      : `The ship doesn't fit at ${square}. Rotate it or choose another square.`,
+  );
 }
 
-function finishPlacement(player) {
+function placeSelectedShip(player, row, col) {
+  const placed = player.gameboard.placeShip(selectedShip, row, col, direction);
+
+  if (placed === null) {
+    return setStatus(
+      `${formatSquare(row, col)} is taken. Choose another square.`,
+    );
+  }
+
   selectedShipEl.remove();
   resetSelection();
   renderBoard(player);
 
-  if (shipsContainer.children.length === 0) {
-    startButton.hidden = false;
-  }
+  const isFleetPlaced = shipsContainer.children.length === 0;
+  startButton.hidden = !isFleetPlaced;
+  setStatus(isFleetPlaced ? "Your fleet is ready." : "Choose the next ship.");
 }
 
 function resetSelection() {
+  if (selectedShipEl) selectedShipEl.setAttribute("aria-pressed", "false");
   selectedShip = null;
   selectedShipEl = null;
   previewOrigin = null;
   direction = "right";
-  hidePreviewButtons();
+  rotateButton.hidden = true;
+  confirmButton.hidden = true;
 }
 
-function hidePreviewButtons() {
-  if (rotateButton) rotateButton.hidden = true;
-  if (confirmButton) confirmButton.hidden = true;
-}
-
-export { renderBoard, displayWelcome };
+export { renderBoard, displayPlacement };

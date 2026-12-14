@@ -1,5 +1,5 @@
 import "./styles.css";
-import { renderBoard, displayWelcome } from "./ui.js";
+import { renderBoard, displayPlacement } from "./ui.js";
 import { Player } from "./factory/player.js";
 import { Ship } from "./factory/ship.js";
 import { placeShipsRandomly } from "./game.js";
@@ -27,7 +27,7 @@ function startGame() {
 
 function newGame() {
   const { player, playerShips } = startGame();
-  displayWelcome(player, playerShips);
+  displayPlacement(player, playerShips);
 }
 
 newGame();
