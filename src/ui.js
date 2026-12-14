@@ -222,7 +222,7 @@ function displayReset(winner, onReset) {
   const hasWon = winner === "human";
 
   const dialog = document.createElement("dialog");
-  dialog.classList.add("result-dialog");
+  dialog.classList.add("dialog");
   dialog.setAttribute("aria-labelledby", "result-title");
 
   const resultTitle = document.createElement("h2");
@@ -250,6 +250,60 @@ function displayReset(winner, onReset) {
     createButton("Play again", "primary-button", restart),
   );
   container.append(playAgainButton, dialog);
+  dialog.showModal();
+}
+
+function displayWelcome(ships) {
+  const dialog = document.createElement("dialog");
+  dialog.classList.add("dialog", "welcome-dialog");
+  dialog.setAttribute("aria-labelledby", "welcome-title");
+
+  const heading = document.createElement("h2");
+  heading.id = "welcome-title";
+  heading.textContent = "Welcome";
+
+  const instructions = document.createElement("p");
+  instructions.textContent = `Place all ${ships.length} ships on your board. The battle starts when the whole fleet is in position.`;
+
+  const fleetList = document.createElement("ul");
+  fleetList.classList.add("fleet-list");
+
+  // One row per ship size, largest first
+  const lengths = [...new Set(ships.map((ship) => ship.length))];
+  lengths.sort((a, b) => b - a);
+  let order = 0;
+
+  for (const length of lengths) {
+    const count = ships.filter((ship) => ship.length === length).length;
+
+    const label = document.createElement("span");
+    label.textContent = `${count} ${count === 1 ? "ship" : "ships"} of ${length} ${length === 1 ? "square" : "squares"}`;
+
+    const shapes = document.createElement("div");
+    shapes.classList.add("fleet-shapes");
+
+    for (let i = 0; i < count; i++) {
+      const shape = createShipShape(length);
+      // Each ship sails in a little after the previous one
+      shape.style.setProperty("--order", order++);
+      shapes.appendChild(shape);
+    }
+
+    const row = document.createElement("li");
+    row.append(label, shapes);
+    fleetList.appendChild(row);
+  }
+
+  dialog.append(
+    heading,
+    instructions,
+    fleetList,
+    createButton("Place ships", "primary-button", () => dialog.close()),
+  );
+  // Also runs when the dialog is closed with Esc
+  dialog.addEventListener("close", () => dialog.remove());
+
+  container.appendChild(dialog);
   dialog.showModal();
 }
 
@@ -303,6 +357,17 @@ function createButton(text, className, onClick) {
   return button;
 }
 
+function createShipShape(length) {
+  const shape = document.createElement("span");
+  shape.classList.add("ship-shape");
+
+  for (let i = 0; i < length; i++) {
+    shape.appendChild(document.createElement("span"));
+  }
+
+  return shape;
+}
+
 function createShipButton(player, ship) {
   const button = document.createElement("button");
   button.type = "button";
@@ -313,9 +378,7 @@ function createShipButton(player, ship) {
     `Ship, ${ship.length} ${ship.length === 1 ? "square" : "squares"}`,
   );
 
-  for (let i = 0; i < ship.length; i++) {
-    button.appendChild(document.createElement("span"));
-  }
+  button.appendChild(createShipShape(ship.length));
 
   button.addEventListener("click", () => {
     resetSelection();
@@ -400,4 +463,4 @@ function resetSelection() {
   confirmButton.hidden = true;
 }
 
-export { renderBoard, displayPlacement };
+export { renderBoard, displayPlacement, displayWelcome };

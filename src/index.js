@@ -1,5 +1,5 @@
 import "./styles.css";
-import { renderBoard, displayPlacement } from "./ui.js";
+import { renderBoard, displayPlacement, displayWelcome } from "./ui.js";
 import { Player } from "./factory/player.js";
 import { Ship } from "./factory/ship.js";
 import { placeShipsRandomly } from "./game.js";
@@ -28,6 +28,8 @@ function startGame() {
 function newGame() {
   const { player, playerShips } = startGame();
   displayPlacement(player, playerShips);
+  return playerShips;
 }
 
-newGame();
+// Only greets on page load: "Play again" goes straight to placing ships
+displayWelcome(newGame());
