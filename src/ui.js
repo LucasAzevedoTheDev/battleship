@@ -38,6 +38,21 @@ status.setAttribute("role", "status");
 const playerContainer = createBoard();
 const computerContainer = createBoard();
 
+const computerSection = createBoardSection(
+  "Enemy waters",
+  "computer-section",
+  computerContainer,
+);
+
+const enemyCount = document.createElement("p");
+enemyCount.classList.add("enemy-count");
+
+const enemyFleet = document.createElement("ul");
+enemyFleet.classList.add("enemy-fleet");
+enemyFleet.setAttribute("aria-label", "Enemy fleet");
+
+computerSection.append(enemyCount, enemyFleet);
+
 const fleetTray = document.createElement("section");
 fleetTray.classList.add("fleet-tray");
 
@@ -45,7 +60,7 @@ container.append(
   title,
   status,
   createBoardSection("Your waters", "player-section", playerContainer),
-  createBoardSection("Enemy waters", "computer-section", computerContainer),
+  computerSection,
   fleetTray,
 );
 
@@ -172,6 +187,39 @@ function renderBoard(player, human, onReset) {
   }
 
   if (focused) findCell(board, focused.row, focused.col)?.focus();
+  if (isComputer) renderEnemyFleet(player.gameboard.ships);
+}
+
+// Shows which ships are sunk without giving away where the others are
+function renderEnemyFleet(ships) {
+  const remaining = ships.filter((ship) => !ship.sunk).length;
+  enemyCount.textContent =
+    remaining === 0
+      ? "No ships left"
+      : `${remaining} ${remaining === 1 ? "ship" : "ships"} left`;
+
+  const items = sortLargestFirst(ships).map((ship) => {
+    const shape = createShipShape(ship.length);
+    shape.classList.toggle("sunk", ship.sunk);
+
+    const item = document.createElement("li");
+    item.setAttribute(
+      "aria-label",
+      `${describeLength(ship.length)}, ${ship.sunk ? "sunk" : "afloat"}`,
+    );
+    item.appendChild(shape);
+    return item;
+  });
+
+  enemyFleet.replaceChildren(...items);
+}
+
+function sortLargestFirst(ships) {
+  return [...ships].sort((a, b) => b.length - a.length);
+}
+
+function describeLength(length) {
+  return `${length} ${length === 1 ? "square" : "squares"}`;
 }
 
 function hasSquare(squares, row, col) {
@@ -241,11 +289,13 @@ function handleAttack(computer, human, row, col, onReset) {
 }
 
 function describeLastAttack(target) {
-  const { attacks, hits } = target.gameboard;
+  const { attacks } = target.gameboard;
   const [row, col] = attacks[attacks.length - 1];
-  const verb = hasSquare(hits, row, col) ? "hit" : "missed at";
+  const ship = target.gameboard.findShip(row, col);
+  const square = formatSquare(row, col);
 
-  return `${verb} ${formatSquare(row, col)}`;
+  if (!ship) return `missed at ${square}`;
+  return ship.sunk ? `sank a ship at ${square}` : `hit ${square}`;
 }
 
 function displayReset(winner, onReset) {
@@ -307,7 +357,7 @@ function displayWelcome(ships) {
     const count = ships.filter((ship) => ship.length === length).length;
 
     const label = document.createElement("span");
-    label.textContent = `${count} ${count === 1 ? "ship" : "ships"} of ${length} ${length === 1 ? "square" : "squares"}`;
+    label.textContent = `${count} ${count === 1 ? "ship" : "ships"} of ${describeLength(length)}`;
 
     const shapes = document.createElement("div");
     shapes.classList.add("fleet-shapes");
@@ -353,8 +403,7 @@ function displayPlacement(player, ships) {
   shipsContainer = document.createElement("div");
   shipsContainer.classList.add("ships-container");
 
-  const largestFirst = [...ships].sort((a, b) => b.length - a.length);
-  for (const ship of largestFirst) {
+  for (const ship of sortLargestFirst(ships)) {
     shipsContainer.appendChild(createShipButton(ship));
   }
 
@@ -416,10 +465,7 @@ function createShipButton(ship) {
   button.type = "button";
   button.classList.add("ship-button");
   button.setAttribute("aria-pressed", "false");
-  button.setAttribute(
-    "aria-label",
-    `Ship, ${ship.length} ${ship.length === 1 ? "square" : "squares"}`,
-  );
+  button.setAttribute("aria-label", `Ship, ${describeLength(ship.length)}`);
 
   button.appendChild(createShipShape(ship.length));
 
