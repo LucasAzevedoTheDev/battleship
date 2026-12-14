@@ -23,9 +23,6 @@
 }
 
 body {
-  min-height: 100dvh;
-  display: grid;
-  align-content: center;
   background-color: var(--chart);
   color: var(--text);
   font:
@@ -54,7 +51,8 @@ h2 {
 
 h1 {
   grid-area: title;
-  font-size: 2.75rem;
+  font-size: var(--title-size);
+  text-align: center;
 }
 
 h2 {
@@ -64,12 +62,13 @@ h2 {
 /* Layout: one large board, with the message and the rest beside it */
 .container {
   /* Keeps the large board inside the window on short screens */
-  --board-size: clamp(18rem, 100dvh - 12rem, 46rem);
+  --title-size: clamp(3rem, min(14vw, 10dvh), 6rem);
+  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 8.5rem, 46rem);
 
   width: 100%;
   max-width: 78rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  padding: 1.25rem 1.5rem 2rem;
   display: grid;
   grid-template-columns: minmax(0, var(--board-size)) minmax(0, 22rem);
   grid-template-rows: auto auto 1fr;
@@ -86,7 +85,7 @@ h2 {
 
 .container:not([data-phase="placing"]) {
   /* Leaves room for the enemy fleet under the board */
-  --board-size: clamp(18rem, 100dvh - 14.5rem, 46rem);
+  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 11rem, 46rem);
 
   grid-template-areas:
     "title title"
