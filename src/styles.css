@@ -1,15 +1,15 @@
+/* Colors and textures come from the ship sprites, see images/CREDITS.md */
 :root {
-  --chart: #1d3f66;
-  --water: #2a5685;
-  --water-hover: #3a6c9f;
-  --grid-line: #6f93b8;
-  --chalk: #c9d8e8;
-  --text: #f2f6fa;
-  --hull: #dfe8f0;
-  --brass: #e9b44c;
-  --ink: #14304f;
-  --crayon: #ff5a3c;
-  --stencil: "Saira Stencil One", sans-serif;
+  --cream: #f3e6c8;
+  --ink: #2f2012;
+  --gold: #ffcf5c;
+  --sail-red: #a83d3d;
+  --grid-line: rgb(255 255 255 / 20%);
+  --lettering: "Jacquard 24", serif;
+
+  --sea: url("./images/sea.png") 0 0 / 192px;
+  --frame: url("./images/frame.png") 8 / 1rem stretch;
+  --parchment: url("./images/parchment.png") 8 fill / 1rem round;
 }
 
 * {
@@ -23,11 +23,13 @@
 }
 
 body {
-  background-color: var(--chart);
-  color: var(--text);
+  min-height: 100dvh;
+  background: url("./images/deck.png") center top / 512px;
+  color: var(--cream);
   font:
-    500 1.125rem/1.4 Barlow,
+    400 1.375rem/1.25 "Jersey 20",
     sans-serif;
+  image-rendering: pixelated;
 }
 
 button {
@@ -37,14 +39,15 @@ button {
 }
 
 button:focus-visible {
-  outline: 3px solid var(--brass);
+  outline: 3px solid var(--gold);
+  box-shadow: 0 0 0 6px var(--ink);
   outline-offset: 2px;
   z-index: 3;
 }
 
 h1,
 h2 {
-  font-family: var(--stencil);
+  font-family: var(--lettering);
   font-weight: 400;
   line-height: 1.1;
 }
@@ -53,22 +56,25 @@ h1 {
   grid-area: title;
   font-size: var(--title-size);
   text-align: center;
+  text-shadow:
+    0 3px 0 #968574,
+    0 7px 0 #1c130b;
 }
 
 h2 {
-  font-size: 1.5rem;
+  font-size: 2.25rem;
 }
 
 /* Layout: one large board, with the message and the rest beside it */
 .container {
   /* Keeps the large board inside the window on short screens */
-  --title-size: clamp(3rem, min(14vw, 10dvh), 6rem);
-  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 8.5rem, 46rem);
+  --title-size: clamp(4rem, min(20vw, 13dvh), 8rem);
+  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 9rem, 46rem);
 
   width: 100%;
   max-width: 78rem;
   margin: 0 auto;
-  padding: 1.25rem 1.5rem 2rem;
+  padding: 1.25rem 1.5rem 0.75rem;
   display: grid;
   grid-template-columns: minmax(0, var(--board-size)) minmax(0, 22rem);
   grid-template-rows: auto auto 1fr;
@@ -85,7 +91,7 @@ h2 {
 
 .container:not([data-phase="placing"]) {
   /* Leaves room for the enemy fleet under the board */
-  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 11rem, 46rem);
+  --board-size: clamp(18rem, 100dvh - var(--title-size) * 1.1 - 13.5rem, 46rem);
 
   grid-template-areas:
     "title title"
@@ -115,8 +121,7 @@ h2 {
 .status {
   grid-area: status;
   min-height: 3.6em;
-  font-size: 2rem;
-  font-weight: 600;
+  font-size: 2.25rem;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -144,21 +149,22 @@ h2 {
 .column-labels,
 .row-labels {
   display: grid;
-  color: var(--chalk);
-  font-size: 0.875rem;
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
 .column-labels {
   grid-column: 2;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   justify-items: center;
-  padding-bottom: 0.25rem;
+  padding: 0 1rem 0.25rem;
 }
 
 .row-labels {
   grid-column: 1;
   grid-template-rows: repeat(10, minmax(0, 1fr));
   align-items: center;
+  padding-block: 1rem;
 }
 
 .board {
@@ -166,19 +172,21 @@ h2 {
   aspect-ratio: 1;
   display: grid;
   grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr));
-  border: 2px solid var(--chalk);
+  background: var(--sea) padding-box;
+  border: 1rem solid transparent;
+  border-image: var(--frame);
 }
 
 .grid-cell {
   position: relative;
   min-width: 0;
-  background-color: var(--water);
+  background: none;
   border: 0 solid var(--grid-line);
   border-width: 0 1px 1px 0;
 }
 
 button.grid-cell:hover {
-  background-color: var(--water-hover);
+  background-color: rgb(255 255 255 / 22%);
 }
 
 .computer-section .grid-cell {
@@ -210,7 +218,7 @@ button.grid-cell:hover {
 }
 
 .board-ship.preview {
-  outline: 2px dashed var(--brass);
+  outline: 2px dashed var(--gold);
   outline-offset: -2px;
 }
 
@@ -219,7 +227,7 @@ button.grid-cell:hover {
 }
 
 .board.anchored .preview {
-  background-color: rgb(233 180 76 / 30%);
+  background-color: rgb(255 207 92 / 35%);
   outline-style: solid;
 }
 
@@ -228,8 +236,8 @@ button.grid-cell:hover {
 }
 
 .board-ship.preview-invalid {
-  background-color: rgb(255 90 60 / 45%);
-  outline: 2px dashed var(--crayon);
+  background-color: rgb(168 61 61 / 60%);
+  outline: 2px dashed var(--cream);
   outline-offset: -2px;
 }
 
@@ -237,47 +245,48 @@ button.grid-cell:hover {
   opacity: 0.5;
 }
 
-/* Shots */
-.mark {
+/* Shots: enemy ships show the broken piece itself instead of a mark */
+.grid-cell.miss::before,
+.player-section .grid-cell.hit::before {
+  content: "";
   position: absolute;
-  inset: 0;
+  inset: 8%;
   z-index: 2;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke-linecap: round;
+  background: url("./images/miss.png") center / 100% 100%;
   pointer-events: none;
 }
 
-.mark.hit {
-  stroke: var(--crayon);
-  stroke-width: 6;
+.player-section .grid-cell.hit::before {
+  background-image: url("./images/hit.png");
 }
 
-.mark.miss {
-  stroke: var(--hull);
-  stroke-width: 9;
-}
-
-/* Only the latest shot on each board is drawn in, like a crayon stroke */
+/* Only the latest shot on each board goes off, four frames and gone */
 @media (prefers-reduced-motion: no-preference) {
-  .last-attack .hit path {
-    stroke-dasharray: 40;
-    animation: draw 0.22s ease-out both;
+  .last-attack::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    z-index: 2;
+    background: url("./images/splash.png") 0 0 / 400% 100%;
+    opacity: 0;
+    pointer-events: none;
+    animation: burst 0.45s steps(4);
   }
 
-  .last-attack .hit path + path {
-    animation-delay: 0.18s;
+  .last-attack.hit::after {
+    background-image: url("./images/explosion.png");
   }
 }
 
-@keyframes draw {
+@keyframes burst {
   from {
-    stroke-dashoffset: 40;
+    background-position: 0 0;
+    opacity: 1;
   }
 
   to {
-    stroke-dashoffset: 0;
+    background-position: 133.33% 0;
+    opacity: 1;
   }
 }
 
@@ -286,14 +295,15 @@ button.grid-cell:hover {
   grid-area: 1 / 2;
   place-self: center end;
   margin-bottom: 0.75rem;
-  font-weight: 600;
 }
 
 .enemy-fleet {
   --ship-height: 1.125rem;
 
   grid-column: 2;
-  margin-top: 0.875rem;
+  margin-top: 0.75rem;
+  border: 1rem solid transparent;
+  border-image: var(--parchment);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -314,8 +324,7 @@ button.grid-cell:hover {
   position: absolute;
   inset: calc(50% - 1.5px) -0.25rem auto;
   height: 3px;
-  border-radius: 3px;
-  background-color: var(--crayon);
+  background-color: var(--sail-red);
 }
 
 /* Fleet tray */
@@ -324,11 +333,7 @@ button.grid-cell:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
-}
-
-.hint {
-  color: var(--chalk);
+  gap: 1.25rem;
 }
 
 .ships-container,
@@ -338,13 +343,19 @@ button.grid-cell:hover {
   gap: 0.5rem;
 }
 
+.ships-container {
+  padding: 0.25rem;
+  border: 1rem solid transparent;
+  border-image: var(--parchment);
+}
+
 .ship-button {
   min-height: 2.75rem;
   padding: 0 0.5rem;
   display: flex;
   align-items: center;
   background: none;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
 }
 
 .ship-shape {
@@ -354,30 +365,39 @@ button.grid-cell:hover {
 }
 
 .ship-button:hover {
-  border-color: var(--grid-line);
+  border-color: #b98f55;
 }
 
 .ship-button[aria-pressed="true"] {
-  background-color: var(--water);
-  border-color: var(--brass);
+  background-color: #d0b47c;
+  border-color: var(--sail-red);
 }
 
 .primary-button,
 .secondary-button {
-  min-height: 2.875rem;
-  padding: 0 1.375rem;
-  border: 2px solid var(--brass);
-  font-weight: 600;
-}
-
-.primary-button {
-  background-color: var(--brass);
-  color: var(--ink);
+  min-height: 3.5rem;
+  padding: 0 1rem 0.25rem;
+  background: none;
+  color: #fff;
+  border: 15px solid transparent;
+  border-width: 12px 15px 15px;
+  border-image: url("./images/button-red.png") 4 5 5 fill / 12px 15px 15px;
+  font-size: 1.625rem;
+  line-height: 1;
 }
 
 .secondary-button {
-  background: none;
-  border-color: var(--chalk);
+  border-image-source: url("./images/button-wood.png");
+}
+
+.primary-button:hover:enabled,
+.secondary-button:hover {
+  filter: brightness(1.12);
+}
+
+.primary-button:active:enabled,
+.secondary-button:active {
+  transform: translateY(3px);
 }
 
 /* The mouse turns the ship by itself, so only touch screens need the button */
@@ -397,19 +417,21 @@ button.grid-cell:hover {
   margin: auto;
   padding: 2rem;
   max-width: 24rem;
-  background-color: var(--chart);
-  color: var(--text);
-  border: 2px solid var(--chalk);
+  background: none;
+  color: var(--ink);
+  border: 1.5rem solid transparent;
+  border-image: var(--parchment);
+  border-image-width: 1.5rem;
 }
 
 .dialog::backdrop {
-  background-color: rgb(20 48 79 / 70%);
+  background-color: rgb(28 19 11 / 65%);
   -webkit-backdrop-filter: blur(32px);
   backdrop-filter: blur(32px);
 }
 
 .dialog h2 {
-  font-size: 2.75rem;
+  font-size: 4rem;
 }
 
 .dialog p {
@@ -418,33 +440,35 @@ button.grid-cell:hover {
 
 .welcome-dialog {
   max-width: min(42rem, 100% - 2rem);
-  padding: 3rem;
+  padding: 1.5rem;
   text-align: center;
 }
 
 .welcome-dialog h2 {
-  font-size: clamp(3rem, 14vw, 4.5rem);
+  font-size: clamp(4rem, 18vw, 6rem);
 }
 
 .welcome-dialog p {
   max-width: 28rem;
   margin: 1rem auto 2rem;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   text-wrap: balance;
 }
 
 .welcome-dialog .primary-button {
-  min-height: 3.25rem;
-  padding: 0 2.5rem;
-  font-size: 1.25rem;
+  padding-inline: 2rem;
+  font-size: 1.875rem;
 }
 
 .fleet-list {
   margin-bottom: 2.25rem;
-  padding: 1.75rem;
+  padding: 1.25rem;
   display: grid;
-  gap: 1.125rem;
-  background-color: var(--water);
+  gap: 1rem;
+  background: var(--sea) padding-box;
+  border: 1rem solid transparent;
+  border-image: var(--frame);
+  color: #fff;
   text-align: left;
   list-style: none;
   overflow: hidden;
@@ -452,7 +476,7 @@ button.grid-cell:hover {
 
 .fleet-list li {
   display: grid;
-  grid-template-columns: 10.5rem minmax(0, 1fr);
+  grid-template-columns: 12.5rem minmax(0, 1fr);
   align-items: center;
   gap: 0.25rem 1rem;
 }
@@ -519,15 +543,16 @@ button.grid-cell:hover {
   }
 
   .status {
-    font-size: 1.375rem;
+    min-height: 2.4em;
+    font-size: 1.75rem;
   }
 
   .welcome-dialog {
-    padding: 2rem 1.25rem;
+    padding: 0;
   }
 
   .fleet-list {
-    padding: 1.25rem;
+    padding: 0.75rem;
   }
 
   .fleet-list li {
