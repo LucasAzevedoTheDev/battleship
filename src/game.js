@@ -1,12 +1,5 @@
 const DIRECTIONS = ["right", "down", "left", "up"];
 
-function attackCell(cell, player) {
-  const row = Number(cell.dataset.row);
-  const col = Number(cell.dataset.col);
-
-  return player.gameboard.receiveAttack(row, col);
-}
-
 function computerAttack(player) {
   let row;
   let col;
@@ -62,11 +55,29 @@ function placeShipsRandomly(gameboard, ships) {
   }
 }
 
+function playRound(human, computer, row, col) {
+  const playerAttack = computer.gameboard.receiveAttack(row, col);
+
+  if (playerAttack === null) return { repeated: true, winner: null };
+
+  if (computer.gameboard.isAllSunk())
+    return { repeated: false, winner: "human" };
+
+  const [counterRow, counterCol] = computerAttack(human);
+  human.gameboard.receiveAttack(counterRow, counterCol);
+
+  if (human.gameboard.isAllSunk()) {
+    return { repeated: false, winner: "computer" };
+  }
+
+  return { repeated: false, winner: null };
+}
+
 export {
   DIRECTIONS,
-  attackCell,
   computerAttack,
   getShipCells,
   isValidPlacement,
   placeShipsRandomly,
+  playRound,
 };

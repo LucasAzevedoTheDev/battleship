@@ -1,10 +1,9 @@
 import "./styles.css";
 import {
   DIRECTIONS,
-  attackCell,
-  computerAttack,
   getShipCells,
   isValidPlacement,
+  playRound,
 } from "./game.js";
 
 const body = document.querySelector("body");
@@ -16,7 +15,7 @@ let selectedShip = null;
 let selectedShipEl = null;
 let previewOrigin = null;
 let direction = "right";
-let gameStarted = false;
+let gamePhase = "placing"; // "placing" | "playing" | "over"
 
 let welcomeDialog = null;
 let shipsContainer = null;
@@ -62,36 +61,30 @@ function renderBoard(player, human, onReset) {
 
       renderHits(player, cell);
 
-      if (player.type === "real" && !gameStarted) {
+      if (player.type === "real" && gamePhase === "placing") {
         cell.addEventListener("click", () => {
           handlePlacementClick(player, r, c);
         });
       }
 
       if (player.type === "computer") {
-        cell.addEventListener("click", (event) => {
-          if (!gameStarted) return;
+        cell.addEventListener("click", () => {
+          if (gamePhase !== "playing") return;
 
-          const playerAttack = attackCell(event.target, player);
+          const { repeated, winner } = playRound(human, player, r, c);
 
-          if (playerAttack === null) {
+          if (repeated) {
             return alert(
               "Position already attacked, please choose another one!",
             );
           }
 
           renderBoard(player, human, onReset);
-
-          if (player.gameboard.isAllSunk()) {
-            displayReset("computer", onReset);
-          }
-
-          const counterAttack = computerAttack(human);
-          human.gameboard.receiveAttack(counterAttack[0], counterAttack[1]);
           renderBoard(human);
 
-          if (human.gameboard.isAllSunk()) {
-            displayReset("human", onReset);
+          if (winner) {
+            gamePhase = "over";
+            displayReset(winner, onReset);
           }
         });
       }
@@ -125,9 +118,9 @@ function displayReset(winner, onReset) {
   const resultPhrase = document.createElement("h3");
   resultPhrase.classList.add("result-phrase");
   if (winner === "human") {
-    resultPhrase.textContent = "All your ships were sunk! You lose!";
-  } else if (winner === "computer") {
     resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
+  } else if (winner === "computer") {
+    resultPhrase.textContent = "All your ships were sunk! You lose!";
   }
 
   const resetButton = document.createElement("button");
@@ -136,6 +129,7 @@ function displayReset(winner, onReset) {
 
   resetButton.addEventListener("click", () => {
     dialog.close();
+    dialog.remove();
     onReset();
   });
 
@@ -145,7 +139,7 @@ function displayReset(winner, onReset) {
 }
 
 function displayWelcome(player, ships) {
-  gameStarted = false;
+  gamePhase = "placing";
   resetSelection();
 
   if (welcomeDialog) welcomeDialog.remove();
@@ -209,7 +203,7 @@ function displayWelcome(player, ships) {
   startButton = document.createElement("button");
   startButton.textContent = "Start Game";
   startButton.addEventListener("click", () => {
-    gameStarted = true;
+    gamePhase = "playing";
     welcomeDialog.close();
     welcomeDialog.remove();
     welcomeDialog = null;
