@@ -219,29 +219,37 @@ function describeLastAttack(target) {
 }
 
 function displayReset(winner, onReset) {
+  const hasWon = winner === "human";
+
   const dialog = document.createElement("dialog");
-  dialog.classList.add("dialog");
-  container.appendChild(dialog);
+  dialog.classList.add("result-dialog");
+  dialog.setAttribute("aria-labelledby", "result-title");
 
-  const resultPhrase = document.createElement("h3");
-  resultPhrase.classList.add("result-phrase");
-  if (winner === "human") {
-    resultPhrase.textContent = "Congratulations! All enemy ships are sunk!";
-  } else if (winner === "computer") {
-    resultPhrase.textContent = "All your ships were sunk! You lose!";
-  }
+  const resultTitle = document.createElement("h2");
+  resultTitle.id = "result-title";
+  resultTitle.textContent = hasWon ? "You won" : "You lost";
 
-  const resetButton = document.createElement("button");
-  resetButton.classList.add("primary-button");
-  resetButton.textContent = "Reset Game";
+  const resultPhrase = document.createElement("p");
+  resultPhrase.textContent = hasWon
+    ? "You sank every enemy ship."
+    : "The enemy sank your whole fleet.";
 
-  resetButton.addEventListener("click", () => {
-    dialog.close();
+  const restart = () => {
     dialog.remove();
+    playAgainButton.remove();
     onReset();
-  });
+  };
 
-  dialog.append(resultPhrase, resetButton);
+  // Esc closes the dialog, so the side panel also needs a way to restart
+  const playAgainButton = createButton("Play again", "primary-button", restart);
+  playAgainButton.classList.add("play-again");
+
+  dialog.append(
+    resultTitle,
+    resultPhrase,
+    createButton("Play again", "primary-button", restart),
+  );
+  container.append(playAgainButton, dialog);
   dialog.showModal();
 }
 

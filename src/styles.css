@@ -91,6 +91,20 @@ h2 {
     "computer player";
 }
 
+.container[data-phase="over"] {
+  grid-template-areas:
+    "title title"
+    "computer status"
+    "computer restart"
+    "computer player";
+  grid-template-rows: auto auto auto 1fr;
+}
+
+.play-again {
+  grid-area: restart;
+  justify-self: start;
+}
+
 .container[data-phase="placing"] .computer-section,
 .container:not([data-phase="placing"]) .fleet-tray {
   display: none;
@@ -102,6 +116,7 @@ h2 {
   font-size: 2rem;
   font-weight: 600;
   line-height: 1.2;
+  text-wrap: balance;
 }
 
 /* Boards */
@@ -352,6 +367,28 @@ button.grid-cell:hover {
   cursor: not-allowed;
 }
 
+/* Result */
+.result-dialog {
+  margin: auto;
+  padding: 2rem;
+  max-width: 24rem;
+  background-color: var(--chart);
+  color: var(--text);
+  border: 2px solid var(--chalk);
+}
+
+.result-dialog::backdrop {
+  background-color: rgb(20 48 79 / 70%);
+}
+
+.result-dialog h2 {
+  font-size: 2.75rem;
+}
+
+.result-dialog p {
+  margin: 0.5rem 0 1.5rem;
+}
+
 @media (max-width: 50rem) {
   .container {
     padding: 1.25rem 1rem;
@@ -365,6 +402,11 @@ button.grid-cell:hover {
 
   .container:not([data-phase="placing"]) {
     grid-template-areas: "title" "status" "computer" "player";
+  }
+
+  .container[data-phase="over"] {
+    grid-template-areas: "title" "status" "restart" "computer" "player";
+    grid-template-rows: none;
   }
 
   .status {
