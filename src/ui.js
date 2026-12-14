@@ -94,7 +94,8 @@ function setStatus(message) {
 function renderBoard(player, human, onReset) {
   const isComputer = player.type === "computer";
   const board = isComputer ? computerContainer : playerContainer;
-  const { rows, cols, grid, hits, misses } = player.gameboard;
+  const { rows, cols, grid, attacks, hits, misses } = player.gameboard;
+  const lastAttack = attacks.slice(-1);
   const isClickable = isComputer || gamePhase === "placing";
 
   // Cells are rebuilt on every render, so keyboard focus has to be restored
@@ -122,6 +123,8 @@ function renderBoard(player, human, onReset) {
 
       if (isHit) cell.appendChild(createMark("hit"));
       if (isMiss) cell.appendChild(createMark("miss"));
+
+      if (hasSquare(lastAttack, r, c)) cell.classList.add("last-attack");
 
       if (isClickable) {
         const result = isHit ? ", hit" : isMiss ? ", miss" : "";

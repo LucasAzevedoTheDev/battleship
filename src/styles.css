@@ -253,6 +253,28 @@ button.grid-cell:hover {
   stroke-width: 9;
 }
 
+/* Only the latest shot on each board is drawn in, like a crayon stroke */
+@media (prefers-reduced-motion: no-preference) {
+  .last-attack .hit path {
+    stroke-dasharray: 40;
+    animation: draw 0.22s ease-out both;
+  }
+
+  .last-attack .hit path + path {
+    animation-delay: 0.18s;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 40;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 /* Fleet tray */
 .fleet-tray {
   grid-area: tray;
