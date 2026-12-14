@@ -7,6 +7,7 @@ import {
   isValidPlacement,
   playRound,
 } from "./game.js";
+import { createShipArt } from "./shipArt.js";
 
 const BOARD_SIZE = 10;
 
@@ -135,7 +136,8 @@ function setStatus(message) {
 function renderBoard(player, human, onReset) {
   const isComputer = player.type === "computer";
   const board = isComputer ? computerContainer : playerContainer;
-  const { rows, cols, grid, attacks, hits, misses } = player.gameboard;
+  const { rows, cols, grid, placements, attacks, hits, misses } =
+    player.gameboard;
   const lastAttack = attacks.slice(-1);
   const isClickable = isComputer || gamePhase === "placing";
 
@@ -145,6 +147,18 @@ function renderBoard(player, human, onReset) {
     : null;
 
   board.innerHTML = "";
+
+  const shipLayer = document.createElement("div");
+  shipLayer.classList.add("ship-layer");
+  board.appendChild(shipLayer);
+
+  for (const { ship, row, column, direction } of placements) {
+    // Enemy ships only surface once they are sunk
+    if (!isComputer || ship.sunk) {
+      const type = ship.sunk ? "sunk" : "ship";
+      drawShip(board, ship.length, row, column, direction, type);
+    }
+  }
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -156,10 +170,6 @@ function renderBoard(player, human, onReset) {
       const ship = grid[r][c];
       const isHit = hasSquare(hits, r, c);
       const isMiss = hasSquare(misses, r, c);
-
-      if (!isComputer && ship !== null) {
-        drawHull(cell, (row, col) => grid[row]?.[col] === ship, "ship");
-      }
 
       if (isHit) cell.appendChild(createMark("hit"));
       if (isMiss) cell.appendChild(createMark("miss"));
@@ -210,15 +220,12 @@ function renderEnemyFleet(ships) {
       : `${remaining} ${remaining === 1 ? "ship" : "ships"} left`;
 
   const items = sortLargestFirst(ships).map((ship) => {
-    const shape = createShipShape(ship.length);
-    shape.classList.toggle("sunk", ship.sunk);
-
     const item = document.createElement("li");
     item.setAttribute(
       "aria-label",
       `${describeLength(ship.length)}, ${ship.sunk ? "sunk" : "afloat"}`,
     );
-    item.appendChild(shape);
+    item.appendChild(createShipShape(ship.length, ship.sunk));
     return item;
   });
 
@@ -241,18 +248,22 @@ function findCell(board, row, col) {
   return board.querySelector(`[data-row="${row}"][data-col="${col}"]`);
 }
 
-// Draws one piece of a ship, open on the sides where the ship continues
-function drawHull(cell, isSameShip, type) {
-  const row = Number(cell.dataset.row);
-  const col = Number(cell.dataset.col);
+// Ships lie on a layer over the squares, positioned in tenths of the board
+function drawShip(board, length, row, col, direction, type) {
+  const cells = getShipCells(row, col, length, direction ?? "right");
+  const rows = cells.map(([r]) => r);
+  const cols = cells.map(([, c]) => c);
+  const percent = (squares) => `${(squares / BOARD_SIZE) * 100}%`;
 
-  const hull = document.createElement("span");
-  hull.classList.add("hull", type);
-  hull.classList.toggle("join-up", isSameShip(row - 1, col));
-  hull.classList.toggle("join-right", isSameShip(row, col + 1));
-  hull.classList.toggle("join-down", isSameShip(row + 1, col));
-  hull.classList.toggle("join-left", isSameShip(row, col - 1));
-  cell.appendChild(hull);
+  const ship = document.createElement("span");
+  ship.classList.add("board-ship", type);
+  ship.style.top = percent(Math.min(...rows));
+  ship.style.left = percent(Math.min(...cols));
+  ship.style.height = percent(new Set(rows).size);
+  ship.style.width = percent(new Set(cols).size);
+  ship.appendChild(createShipArt(length, direction, type === "sunk"));
+
+  board.querySelector(".ship-layer").appendChild(ship);
 }
 
 function createMark(type) {
@@ -462,14 +473,12 @@ function createButton(text, className, onClick) {
   return button;
 }
 
-function createShipShape(length) {
+function createShipShape(length, isSunk = false) {
   const shape = document.createElement("span");
   shape.classList.add("ship-shape");
-
-  for (let i = 0; i < length; i++) {
-    shape.appendChild(document.createElement("span"));
-  }
-
+  shape.style.setProperty("--length", length);
+  shape.classList.toggle("sunk", isSunk);
+  shape.appendChild(createShipArt(length, "right", isSunk));
   return shape;
 }
 
@@ -529,14 +538,12 @@ function canPlaceSelectedShip(player, row, col) {
   return isValidPlacement(player.gameboard, cells);
 }
 
-function removePreviewHulls() {
-  for (const hull of playerContainer.querySelectorAll(".hull:not(.ship)")) {
-    hull.remove();
-  }
+function removePreviewShip() {
+  playerContainer.querySelector(".preview, .preview-invalid")?.remove();
 }
 
 function clearPreview() {
-  removePreviewHulls();
+  removePreviewShip();
   previewOrigin = null;
   isAnchored = false;
   confirmButton.hidden = true;
@@ -545,12 +552,12 @@ function clearPreview() {
 function showPreview(player, row, col) {
   if (!selectedShip) return;
 
-  removePreviewHulls();
+  removePreviewShip();
   previewOrigin = { row, col };
   const type = canPlaceSelectedShip(player, row, col)
     ? "preview"
     : "preview-invalid";
-  drawShip(row, col, type);
+  drawSelectedShip(row, col, type);
   playerContainer.classList.toggle("anchored", isAnchored);
 }
 
@@ -581,13 +588,8 @@ function turnShipTowards(player, row, col) {
   showPreview(player, origin.row, origin.col);
 }
 
-function drawShip(row, col, type) {
-  const cells = getShipCells(row, col, selectedShip.length, direction);
-
-  for (const [r, c] of cells) {
-    const cell = findCell(playerContainer, r, c);
-    if (cell) drawHull(cell, (...square) => hasSquare(cells, ...square), type);
-  }
+function drawSelectedShip(row, col, type) {
+  drawShip(playerContainer, selectedShip.length, row, col, direction, type);
 }
 
 function handlePlacementClick(player, row, col) {
@@ -632,7 +634,7 @@ function placeSelectedShip(player, row, col) {
 
   // Drawn in place instead of re-rendering, so the hover state stays put
   clearPreview();
-  drawShip(row, col, "ship");
+  drawSelectedShip(row, col, "ship");
   for (const [r, c] of getShipCells(row, col, placed.length, direction)) {
     findCell(playerContainer, r, c).setAttribute(
       "aria-label",
