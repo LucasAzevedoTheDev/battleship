@@ -413,15 +413,8 @@ function displayPlacement(player, ships) {
   setPhase("placing");
   renderBoard(player);
 
-  const heading = document.createElement("h2");
-  heading.textContent = "Ships to place";
-
-  const hint = document.createElement("p");
-  hint.classList.add("hint");
-  hint.textContent = matchMedia("(hover: none)").matches
-    ? "Tap a square to see the ship there, then confirm."
-    : "Click a square, move the mouse to turn the ship, then click again to place it. Press Esc to pick another square.";
-
+  shipsContainer.setAttribute("role", "group");
+  shipsContainer.setAttribute("aria-label", "Ships to place");
   shipsContainer = document.createElement("div");
   shipsContainer.classList.add("ships-container");
 
@@ -445,7 +438,7 @@ function displayPlacement(player, ships) {
     placeSelectedShip(player, row, col);
   });
 
-  // Stays disabled until the whole fleet is on the board
+  // Only shows up once the whole fleet is on the board
   startButton = createButton("Start game", "primary-button", () => {
     setPhase("playing");
     renderBoard(player);
@@ -458,7 +451,7 @@ function displayPlacement(player, ships) {
   buttons.classList.add("tray-buttons");
   buttons.append(rotateButton, confirmButton, startButton);
 
-  fleetTray.replaceChildren(heading, hint, shipsContainer, buttons);
+  fleetTray.replaceChildren(shipsContainer, buttons);
 
   direction = "right";
   selectNextShip(ships.length);
@@ -515,22 +508,23 @@ function selectNextShip(fleetSize) {
   const remaining = shipsContainer.children.length;
   const isFleetPlaced = remaining === 0;
 
-  startButton.disabled = !isFleetPlaced;
+  startButton.hidden = !isFleetPlaced;
+  shipsContainer.hidden = isFleetPlaced;
 
   if (isFleetPlaced) {
     clearPreview();
     selectedShip = null;
     selectedShipEl = null;
     rotateButton.hidden = true;
-    fleetTray.querySelector("h2").hidden = true;
-    fleetTray.querySelector(".hint").hidden = true;
-    setStatus("All ships placed. Start the game when you're ready.");
+    setStatus("All ships are in position.");
     return startButton.focus();
   }
 
   const button = shipsContainer.firstElementChild;
   selectShip(shipByButton.get(button), button);
-  setStatus(`Place ship ${fleetSize - remaining + 1} of ${fleetSize}.`);
+  setStatus(
+    `Ship ${fleetSize - remaining + 1} of ${fleetSize}. Choose a square.`,
+  );
 }
 
 function canPlaceSelectedShip(player, row, col) {
@@ -578,7 +572,7 @@ function anchorShip(player, row, col) {
 
   isAnchored = true;
   showPreview(player, row, col);
-  setStatus("Turn the ship with the mouse, then click to place it.");
+  setStatus("Move the mouse to turn the ship, then click to place it.");
 }
 
 function turnShipTowards(player, row, col) {
@@ -597,6 +591,7 @@ function handlePlacementClick(player, row, col) {
 
   if (lastPointerType === "touch" && selectedShip.length > 1) {
     showPreview(player, row, col);
+    setStatus("Rotate the ship or confirm.");
     confirmButton.hidden = false;
     confirmButton.disabled = !canPlaceSelectedShip(player, row, col);
     return;
